@@ -1,18 +1,111 @@
-//
-//  TaskTrackerTests.swift
-//  TaskTrackerTests
-//
-//  Created by Eugene Luzgin on 11/20/26.
-//
-
+import Foundation
 import Testing
+@testable import TaskTracker
 
-struct TaskTrackerTests {
+@MainActor
+struct ScheduleTests {
+    let start = Day(year: 2026, month: 11, day: 9)   // Monday
 
-    @Test func example() async throws {
-        // Write your test here and use APIs like `#expect(...)` to check expected conditions.
-        // Swift Testing Documentation
-        // https://developer.apple.com/documentation/testing
+    @Test func dailyRespectsStartAndEnd() {
+        let s = TaskSchedule(kind: .daily)
+        #expect(!s.isScheduled(on: start.adding(days: -1), start: start, end: nil))
+        #expect(s.isScheduled(on: start, start: start, end: nil))
+        #expect(s.isScheduled(on: start.adding(days: 5), start: start, end: start.adding(days: 5)))
+        #expect(!s.isScheduled(on: start.adding(days: 6), start: start, end: start.adding(days: 5)))
     }
 
+    @Test func everyOtherDay() {
+        var s = TaskSchedule(kind: .interval)
+        s.intervalDays = 2
+        let hits = (0..<6).map { s.isScheduled(on: start.adding(days: $0), start: start, end: nil) }
+        #expect(hits == [true, false, true, false, true, false])
+    }
+
+    @Test func intervalAcrossMonthBoundary() {
+        var s = TaskSchedule(kind: .interval)
+        s.intervalDays = 3
+        #expect(!s.isScheduled(on: Day(year: 2026, month: 12, day: 2), start: start, end: nil)) // +23 days
+        #expect(s.isScheduled(on: Day(year: 2026, month: 12, day: 3), start: start, end: nil))  // +24 days
+        #expect(s.isScheduled(on: start.adding(days: 30), start: start, end: nil))
+    }
+
+    @Test func weekdays() {
+        var s = TaskSchedule(kind: .weekdays)
+        s.weekdays = [2, 4, 6]   // Mon, Wed, Fri
+        let hits = (0..<7).map { s.isScheduled(on: start.adding(days: $0), start: start, end: nil) }
+        #expect(hits == [true, false, true, false, true, false, false])
+    }
+
+    @Test func monthDaysFallBackToLastDay() {
+        var s = TaskSchedule(kind: .monthDays)
+        s.monthDays = [31]
+        #expect(s.isScheduled(on: Day(year: 2026, month: 11, day: 30), start: start, end: nil))
+        #expect(!s.isScheduled(on: Day(year: 2026, month: 12, day: 30), start: start, end: nil))
+        #expect(s.isScheduled(on: Day(year: 2026, month: 12, day: 31), start: start, end: nil))
+        #expect(s.isScheduled(on: Day(year: 2027, month: 2, day: 28), start: start, end: nil))
+    }
+
+    @Test func specificDatesIgnoreStart() {
+        var s = TaskSchedule(kind: .dates)
+        let d = Day(year: 2026, month: 11, day: 1)
+        s.dates = [d]
+        #expect(s.isScheduled(on: d, start: start, end: nil))
+        #expect(!s.isScheduled(on: d.adding(days: 1), start: start, end: nil))
+    }
+
+    @Test func dayRoundTrips() {
+        let d = Day(year: 2026, month: 3, day: 29)
+        #expect(Day(d.date) == d)
+        #expect(Day(key: d.key) == d)
+        #expect(Day(components: d.dateComponents()) == d)
+        #expect(d.adding(days: 3) == Day(year: 2026, month: 4, day: 1))
+    }
+}
+
+@MainActor
+struct StoreTests {
+    @Test func completionAndStreak() {
+        let store = TaskStore(inMemory: true)
+        var task = TaskItem(title: "Read")
+        task.startDay = Day.today.adding(days: -3)
+        store.upsert(task)
+        let today = Day.today
+        #expect(store.status(task, today) == .pending)
+        #expect(store.status(task, today.adding(days: -1)) == .missed)
+
+        store.complete(task, on: today.adding(days: -2))
+        store.complete(task, on: today.adding(days: -1))
+        #expect(store.currentStreak(task) == 2)   // today pending doesn't break it
+        store.complete(task, on: today)
+        #expect(store.currentStreak(task) == 3)
+        #expect(store.bestStreak(task) == 3)
+
+        store.toggle(task, on: today)   // undo
+        #expect(store.status(task, today) == .pending)
+    }
+
+    @Test func goalCountsAndSkip() {
+        let store = TaskStore(inMemory: true)
+        var task = TaskItem(title: "Water")
+        task.goalPerDay = 2
+        store.upsert(task)
+        store.complete(task)
+        #expect(store.status(task, .today) == .partial)
+        store.complete(task)
+        #expect(store.status(task, .today) == .done)
+        store.reset(task, on: .today)
+        store.toggleSkip(task, on: .today)
+        #expect(store.status(task, .today) == .skipped)
+    }
+
+    @Test func timerAddsSeconds() {
+        let store = TaskStore(inMemory: true)
+        let task = TaskItem(title: "Run")
+        store.upsert(task)
+        store.start(task)
+        #expect(store.sessionStart(task) != nil)
+        store.complete(task)
+        #expect(store.sessionStart(task) == nil)
+        #expect(store.status(task, .today) == .done)
+    }
 }
