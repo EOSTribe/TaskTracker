@@ -142,11 +142,32 @@ enum RussianStrings {
         // Reminders
         "Add time reminder": "Добавить напоминание по времени",
         "Notifications are turned off": "Уведомления выключены",
-        "Allow notifications for TaskTracker in Settings to receive reminders.": "Разрешите уведомления для TaskTracker в Настройках, чтобы получать напоминания.",
+        "Allow notifications for Tribal Task Tracker in Settings to receive reminders.": "Разрешите уведомления для Tribal Task Tracker в Настройках, чтобы получать напоминания.",
         "Open Settings": "Открыть Настройки",
         "You'll get a notification on every scheduled day. Reminders for today stop once the task is done.": "Уведомление придёт в каждый запланированный день. Напоминания на сегодня прекращаются, когда задача выполнена.",
         "The task starts appearing in your plan from this date.": "Задача появится в плане начиная с этой даты.",
         "Time for your task": "Время для задачи",
+
+        // Video
+        "Video": "Видео",
+        "Video link": "Ссылка на видео",
+        "Remove link": "Удалить ссылку",
+        "Open link": "Открыть ссылку",
+        "Open on %@": "Открыть на %@",
+        "This link doesn't look valid.": "Похоже, ссылка указана неверно.",
+        "Paste a YouTube or other video link. It opens in the YouTube app or Safari.": "Вставьте ссылку на YouTube или другое видео. Она откроется в приложении YouTube или в Safari.",
+        "Video on this iPhone": "Видео на этом iPhone",
+        "Video file": "Видеофайл",
+        "Video from Photos": "Видео из Фото",
+        "Play video": "Смотреть видео",
+        "Remove video": "Удалить видео",
+        "Choose from Photos": "Выбрать из Фото",
+        "Choose from Files": "Выбрать из Файлов",
+        "Copying video…": "Копирование видео…",
+        "The video is copied into the app, so it keeps playing even if you delete the original.": "Видео копируется в приложение, поэтому оно будет воспроизводиться, даже если удалить оригинал.",
+        "Couldn't add the video": "Не удалось добавить видео",
+        "Video file not found": "Видеофайл не найден",
+        "Close": "Закрыть",
 
         // Analytics
         "Last 7 days": "За 7 дней",

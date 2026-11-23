@@ -51,6 +51,9 @@ final class TaskStore {
             }
         }
         Localizer.shared.language = data.profile.language
+        if fileURL != nil {
+            MediaStore.prune(keeping: Set(data.tasks.compactMap(\.videoFile)))
+        }
     }
 
     // MARK: Persistence
@@ -123,6 +126,9 @@ final class TaskStore {
         var t = task
         t.title = t.title.trimmingCharacters(in: .whitespacesAndNewlines)
         t.reminders = Array(Set(t.reminders)).sorted()
+        t.videoLink = t.videoLink?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.videoLink?.isEmpty == true { t.videoLink = nil }
+        if let old = self.task(t.id)?.videoFile, old != t.videoFile { MediaStore.delete(old) }
         mutate { data in
             if let i = data.tasks.firstIndex(where: { $0.id == t.id }) {
                 data.tasks[i] = t
@@ -147,6 +153,7 @@ final class TaskStore {
     }
 
     func delete(_ id: UUID) {
+        MediaStore.delete(task(id)?.videoFile)
         let prefix = id.uuidString + "|"
         mutate { data in
             data.tasks.removeAll { $0.id == id }

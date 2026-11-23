@@ -124,6 +124,15 @@ struct TaskItem: Codable, Hashable, Identifiable {
     var endDay: Day? = nil
     var isArchived = false
     var createdAt = Date()
+    /// Optional web link to a video (YouTube etc.), opened in the YouTube app or Safari.
+    var videoLink: String? = nil
+    /// Optional video file copied into `MediaStore`; this is its stored file name.
+    var videoFile: String? = nil
+    /// Original name of the attached video file, for display.
+    var videoFileTitle: String? = nil
+
+    var videoURL: URL? { videoLink.flatMap(VideoLink.normalized) }
+    var hasVideo: Bool { videoURL != nil || videoFile != nil }
 
     func isScheduled(on day: Day) -> Bool {
         schedule.isScheduled(on: day, start: startDay, end: endDay)

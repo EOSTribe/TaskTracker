@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum EditorRoute: Hashable {
-    case icon, repeatRule, goal, duration, timeOfDay, reminders, startDate, endDate
+    case icon, repeatRule, goal, duration, timeOfDay, reminders, video, startDate, endDate
 }
 
 /// Create / edit sheet, styled like iOS settings cards.
@@ -47,6 +47,10 @@ struct TaskEditorView: View {
                     EditorCard {
                         NavigationLink(value: EditorRoute.reminders) {
                             SettingRow(symbol: "bell.fill", color: .purple, label: L("Reminders"), value: draft.remindersText)
+                        }
+                        EditorDivider()
+                        NavigationLink(value: EditorRoute.video) {
+                            SettingRow(symbol: "play.rectangle.fill", color: .pink, label: L("Video"), value: draft.videoText)
                         }
                     }
                     EditorCard {
@@ -109,6 +113,7 @@ struct TaskEditorView: View {
                     case .duration: DurationEditorView(task: $draft)
                     case .timeOfDay: TimeOfDayEditorView(task: $draft)
                     case .reminders: RemindersEditorView(task: $draft)
+                    case .video: VideoEditorView(task: $draft)
                     case .startDate: StartDateEditorView(task: $draft)
                     case .endDate: EndDateEditorView(task: $draft)
                     }

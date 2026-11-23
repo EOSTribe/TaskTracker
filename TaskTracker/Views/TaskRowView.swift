@@ -95,6 +95,10 @@ struct TaskRowView: View {
                 .accessibilityLabel(L("Start"))
             }
 
+            if task.hasVideo && isToday && status != .done && status != .skipped {
+                VideoRowButton(task: task)
+            }
+
             CompletionButton(task: task, day: day)
         }
         .padding(.vertical, 10)

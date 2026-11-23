@@ -63,6 +63,41 @@ struct ScheduleTests {
 }
 
 @MainActor
+struct VideoTests {
+    @Test func linkNormalization() {
+        #expect(VideoLink.normalized("youtu.be/abc123")?.absoluteString == "https://youtu.be/abc123")
+        #expect(VideoLink.normalized("  https://www.youtube.com/watch?v=x ")?.host() == "www.youtube.com")
+        #expect(VideoLink.displayHost("https://www.youtube.com/watch?v=x") == "youtube.com")
+        #expect(VideoLink.normalized("not a link") == nil)
+        #expect(VideoLink.normalized("hello") == nil)
+        #expect(VideoLink.normalized("") == nil)
+    }
+
+    @Test func oldSavedTasksStillDecode() throws {
+        // Data saved before video fields existed must keep loading.
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(TaskItem(title: "Old"))) as! [String: Any]
+        json["videoLink"] = nil
+        json["videoFile"] = nil
+        json["videoFileTitle"] = nil
+        let task = try JSONDecoder().decode(TaskItem.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(task.title == "Old")
+        #expect(!task.hasVideo)
+    }
+
+    @Test func storeTrimsAndClearsLink() {
+        let store = TaskStore(inMemory: true)
+        var task = TaskItem(title: "Yoga")
+        task.videoLink = "  youtube.com/watch?v=abc  "
+        store.upsert(task)
+        #expect(store.task(task.id)?.videoLink == "youtube.com/watch?v=abc")
+        #expect(store.task(task.id)?.hasVideo == true)
+        task.videoLink = "   "
+        store.upsert(task)
+        #expect(store.task(task.id)?.videoLink == nil)
+    }
+}
+
+@MainActor
 struct StoreTests {
     @Test func completionAndStreak() {
         let store = TaskStore(inMemory: true)

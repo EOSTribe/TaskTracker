@@ -81,4 +81,10 @@ extension TaskItem {
     var durationText: String {
         durationMinutes > 0 ? Fmt.duration(durationMinutes) : L("No duration")
     }
+
+    var videoText: String {
+        let parts = [videoLink.flatMap(VideoLink.displayHost),
+                     videoFile != nil ? (videoFileTitle ?? L("Video file")) : nil].compactMap { $0 }
+        return parts.isEmpty ? L("None") : parts.joined(separator: " + ")
+    }
 }

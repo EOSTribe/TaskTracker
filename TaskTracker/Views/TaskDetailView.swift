@@ -46,6 +46,7 @@ struct TaskDetailView: View {
 
                 if tab == 0 {
                     TodayActionCard(task: task)
+                    VideoCard(task: task)
                     StreakCard(task: task)
                     statsGrid(task)
                     MonthCalendarCard(task: task, month: $month)
