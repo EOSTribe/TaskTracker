@@ -145,7 +145,7 @@ struct RemindersEditorView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Label(L("Notifications are turned off"), systemImage: "bell.slash")
                             .font(.subheadline.weight(.semibold))
-                        Text(L("Allow notifications for TaskTracker in Settings to receive reminders."))
+                        Text(L("Allow notifications for Tribal Task Tracker in Settings to receive reminders."))
                             .font(.footnote)
                             .foregroundStyle(Color.inkSecondary)
                         Button(L("Open Settings")) { notifications.openSystemSettings() }

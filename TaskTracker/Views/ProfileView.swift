@@ -97,8 +97,9 @@ struct OnboardingView: View {
                 .font(.system(size: 64, weight: .light))
                 .foregroundStyle(Color.gold)
             VStack(spacing: 8) {
-                Text("TaskTracker")
+                Text("Tribal Task Tracker")
                     .font(.system(size: 38, weight: .regular, design: .serif))
+                    .multilineTextAlignment(.center)
                     .foregroundStyle(Color.ink)
                 Text(L("Plan tasks and habits, set reminders and keep your streak."))
                     .font(.body)
