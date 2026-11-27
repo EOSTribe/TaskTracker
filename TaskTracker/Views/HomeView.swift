@@ -216,55 +216,105 @@ struct Tile: View {
     }
 }
 
-/// Daily quote from well-known billionaires about the habits behind success.
+/// Daily quotes: concrete advice from successful businesspeople, three a day from three different people.
+/// The Russian version uses Russian entrepreneurs and business coaches; the English version uses international ones.
 struct QuoteCard: View {
     let day: Day
+    @State private var page = 0
 
-    private static let quotes: [(en: String, ru: String, author: String, authorRu: String)] = [
-        ("Go to bed smarter than when you woke up.",
-         "Ложитесь спать чуть умнее, чем проснулись.",
-         "Charlie Munger", "Чарли Мангер"),
-        ("Chains of habit are too light to be felt until they are too heavy to be broken.",
-         "Цепи привычки слишком легки, чтобы их почувствовать, пока они не станут слишком тяжёлыми, чтобы их разорвать.",
-         "Warren Buffett", "Уоррен Баффетт"),
-        ("All overnight success takes about ten years.",
-         "Любой успех «за одну ночь» занимает около десяти лет.",
-         "Jeff Bezos", "Джефф Безос"),
-        ("Someone's sitting in the shade today because someone planted a tree a long time ago.",
-         "Кто-то сидит сегодня в тени, потому что кто-то давно посадил дерево.",
-         "Warren Buffett", "Уоррен Баффетт"),
-        ("Pain + Reflection = Progress.",
-         "Боль + размышление = прогресс.",
-         "Ray Dalio", "Рэй Далио"),
-        ("You don't learn to walk by following rules. You learn by doing, and by falling over.",
-         "Ходить учатся не по правилам, а на практике — и падая.",
-         "Richard Branson", "Ричард Брэнсон"),
-        ("Doing the best at this moment puts you in the best place for the next moment.",
-         "Делая всё возможное сейчас, вы оказываетесь в лучшем положении для следующего момента.",
-         "Oprah Winfrey", "Опра Уинфри"),
-        ("The best investment you can make is an investment in yourself.",
-         "Лучшая инвестиция — это инвестиция в себя.",
-         "Warren Buffett", "Уоррен Баффетт"),
-        ("If something is important enough, you should try, even if the probable outcome is failure.",
-         "Если что-то достаточно важно, стоит попробовать, даже если вероятный исход — неудача.",
-         "Elon Musk", "Илон Маск"),
+    struct Quote: Equatable {
+        let text: String
+        let author: String
+    }
+
+    static let english: [Quote] = [
+        Quote(text: "Read 500 pages like this every day. That's how knowledge works. It builds up, like compound interest.",
+              author: "Warren Buffett"),
+        Quote(text: "Eight hours of sleep makes a big difference for me, and I try hard to make that a priority.",
+              author: "Jeff Bezos"),
+        Quote(text: "Spend each day trying to be a little wiser than you were when you woke up.",
+              author: "Charlie Munger"),
+        Quote(text: "Meditation more than anything in my life was the biggest ingredient of whatever success I've had.",
+              author: "Ray Dalio"),
+        Quote(text: "If somebody offers you an amazing opportunity but you are not sure you can do it, say yes – then learn how to do it later!",
+              author: "Richard Branson"),
+        Quote(text: "It takes 20 years to build a reputation and five minutes to ruin it. If you think about that, you'll do things differently.",
+              author: "Warren Buffett"),
     ]
 
-    var body: some View {
-        let q = Self.quotes[abs(day.year * 400 + day.month * 31 + day.day) % Self.quotes.count]
-        let ru = Localizer.shared.isRussian
-        VStack(spacing: 10) {
-            Text(ru ? q.ru : q.en)
-                .font(.system(.title3, design: .serif))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Color.ink)
-            Text(ru ? q.authorRu : q.author)
-                .font(.footnote)
-                .foregroundStyle(Color.inkSecondary)
+    /// Ordered so that neighbouring quotes come from different people.
+    static let russian: [Quote] = [
+        Quote(text: "Никогда не пейте алкоголь.", author: "Павел Дуров"),
+        Quote(text: "Задумал — действуй.", author: "Игорь Рыбаков"),
+        Quote(text: "Пожалуйста, не ищите причин, почему у вас не получилось сейчас. Ищите всегда, что нужно делать, чтобы получилось завтра.",
+              author: "Максим Батырев"),
+        Quote(text: "Каждый день по полчаса — чтение книг и статей.", author: "Игорь Манн"),
+        Quote(text: "Если ты ошибся, не надо бояться менять ситуацию и долго терпеть.", author: "Сергей Галицкий"),
+        Quote(text: "Важно, чтобы в голосе звучала забота, желание понять, желание помочь.", author: "Анна Сорокина"),
+        Quote(text: "Недосыпание в течение недели не может быть компенсировано чрезмерным сном в выходные.", author: "Павел Дуров"),
+        Quote(text: "Либо вы управляете цифрами и метриками в реальном времени, либо рынок управляет вами через снижение маржи.",
+              author: "Владимир Кривов"),
+        Quote(text: "Если не попробуешь, то точно не добьёшься успеха.", author: "Евгений Касперский"),
+        Quote(text: "Делай, смотри, что получается, а что нет.", author: "Игорь Рыбаков"),
+        Quote(text: "Оправдания убивают действия.", author: "Максим Батырев"),
+        Quote(text: "Умеренные, но регулярные упражнения делают людей здоровее и способствуют долголетию.", author: "Павел Дуров"),
+        Quote(text: "Хороший руководитель всегда хороший продажник, даже если он не звонит клиентам.", author: "Анна Сорокина"),
+        Quote(text: "Кратковременное удовольствие не стоит вашего будущего.", author: "Павел Дуров"),
+    ]
+
+    /// Up to three quotes for a day, each by a different author; the starting point moves every day.
+    static func quotes(for day: Day, russian: Bool) -> [Quote] {
+        let list = russian ? Self.russian : Self.english
+        let start = abs(day.year * 372 + day.month * 31 + day.day) * 5   // 5 is coprime with both list sizes, so every quote gets a turn
+        var picked: [Quote] = []
+        for offset in 0..<list.count where picked.count < 3 {
+            let q = list[(start + offset) % list.count]
+            if !picked.contains(where: { $0.author == q.author }) { picked.append(q) }
         }
+        return picked
+    }
+
+    private var todays: [Quote] { Self.quotes(for: day, russian: Localizer.shared.isRussian) }
+
+    var body: some View {
+        let quotes = todays
+        VStack(spacing: 8) {
+            TabView(selection: $page) {
+                ForEach(Array(quotes.enumerated()), id: \.offset) { i, q in
+                    VStack(spacing: 10) {
+                        Text(q.text)
+                            .font(.system(.title3, design: .serif))
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(Color.ink)
+                            .minimumScaleFactor(0.75)
+                        Text(q.author)
+                            .font(.footnote)
+                            .foregroundStyle(Color.inkSecondary)
+                    }
+                    .padding(.horizontal, 20)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .tag(i)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(height: 170)
+
+            HStack(spacing: 7) {
+                ForEach(quotes.indices, id: \.self) { i in
+                    Circle()
+                        .fill(i == page ? Color.lavender : Color.lavender.opacity(0.25))
+                        .frame(width: 7, height: 7)
+                        .onTapGesture { withAnimation { page = i } }
+                }
+            }
+            .animation(.snappy, value: page)
+            .accessibilityElement()
+            .accessibilityLabel(LF("Quote %ld of %ld", page + 1, quotes.count))
+        }
+        .padding(.vertical, 16)
         .frame(maxWidth: .infinity)
-        .padding(20)
         .background(Color.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.cardBorder))
+        .onChange(of: day) { page = 0 }
     }
 }

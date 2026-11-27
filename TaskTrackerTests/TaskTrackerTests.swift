@@ -121,7 +121,6 @@ struct TodoAndMeditationTests {
         store.toggleTodo(now.id)
         #expect(store.todo(now.id)?.isDone == true)
         #expect(store.todos.last?.id == now.id)   // done items go last
-        #expect(store.calendarTotals(today).done == 1)
         store.deleteTodo(now.id)
         #expect(store.todos.count == 1)
     }
@@ -143,6 +142,24 @@ struct TodoAndMeditationTests {
         #expect(store.meditations.first?.items.count == 1)
         store.deleteMeditation(m.id)
         #expect(store.meditations.isEmpty)
+    }
+}
+
+@MainActor
+struct QuoteTests {
+    @Test func threeQuotesByDifferentAuthorsEveryDay() {
+        var day = Day(year: 2026, month: 1, day: 1)
+        var firstQuotes = Set<String>()
+        for _ in 0..<730 {
+            for russian in [true, false] {
+                let quotes = QuoteCard.quotes(for: day, russian: russian)
+                #expect(quotes.count == 3)
+                #expect(Set(quotes.map(\.author)).count == 3)
+                if russian { firstQuotes.insert(quotes[0].text) }
+            }
+            day = day.adding(days: 1)
+        }
+        #expect(firstQuotes.count == QuoteCard.russian.count)   // every Russian quote leads some day
     }
 }
 

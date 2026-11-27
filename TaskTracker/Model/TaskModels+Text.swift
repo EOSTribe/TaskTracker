@@ -85,14 +85,14 @@ extension TaskItem {
     /// Editor summary: first line of the notes, plus the attached video if any.
     var notesText: String {
         let note = notes.split(whereSeparator: \.isNewline).first.map(String.init)
-        let video = hasVideo ? "▶︎ " + videoText : nil
+        let video = hasVideo ? videoText : nil
         let parts = [note, video].compactMap { $0 }
         return parts.isEmpty ? L("None") : parts.joined(separator: " · ")
     }
 
     var videoText: String {
         let parts = [videoLink.flatMap(VideoLink.displayHost),
-                     videoFile != nil ? (videoFileTitle ?? L("Video file")) : nil].compactMap { $0 }
+                     videoFile != nil ? (videoFileTitle ?? L("File")) : nil].compactMap { $0 }
         return parts.isEmpty ? L("None") : parts.joined(separator: " + ")
     }
 }

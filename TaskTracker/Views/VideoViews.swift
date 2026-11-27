@@ -1,5 +1,6 @@
 import AVKit
 import PhotosUI
+import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -15,20 +16,66 @@ extension TaskItem {
         guard let videoFile, MediaStore.exists(videoFile) else { return nil }
         return MediaStore.url(for: videoFile)
     }
+
+    /// True when the attached file is video or audio (plays in the player); documents open in Quick Look.
+    var contentIsPlayable: Bool { videoFile.map(MediaKind.isPlayable) ?? false }
+
+    var contentSymbol: String { videoFile.map(MediaKind.symbol) ?? "doc.fill" }
+}
+
+/// Opens a habit's attached content: video/audio in the player, documents in Quick Look, links in Safari/YouTube.
+struct ContentOpener: ViewModifier {
+    @Binding var request: TaskItem?
+    @Environment(\.openURL) private var openURL
+    @State private var playing: PlayableVideo?
+    @State private var previewURL: URL?
+    @State private var missing = false
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: request) { _, task in
+                guard let task else { return }
+                request = nil
+                open(task)
+            }
+            .fullScreenCover(item: $playing) { VideoPlayerScreen(url: $0.url) }
+            .quickLookPreview($previewURL)
+            .alert(L("File not found"), isPresented: $missing) {
+                Button(L("Done"), role: .cancel) {}
+            }
+    }
+
+    private func open(_ task: TaskItem) {
+        if let file = task.videoFile {
+            guard MediaStore.exists(file) else { missing = true; return }
+            if task.contentIsPlayable {
+                playing = PlayableVideo(url: MediaStore.url(for: file))
+            } else {
+                previewURL = MediaStore.previewURL(for: file, title: task.videoFileTitle ?? L("File"))
+            }
+        } else if let url = task.videoURL {
+            openURL(url)
+        }
+    }
+}
+
+extension View {
+    /// Set `request` to a habit to open its attached file (or link).
+    func contentOpener(_ request: Binding<TaskItem?>) -> some View { modifier(ContentOpener(request: request)) }
 }
 
 // MARK: - Editor
 
-/// Editor sub-screen "Comments and notes": free-text notes plus an optional video link and/or file.
+/// Editor sub-screen "Comments and notes": free-text notes plus optional content — a link and/or a file of any type.
 struct VideoEditorView: View {
     @Binding var task: TaskItem
     @Environment(\.openURL) private var openURL
     @State private var linkText = ""
     @State private var photoItem: PhotosPickerItem?
+    @State private var openRequest: TaskItem?
     @State private var showFiles = false
     @State private var importing = false
     @State private var errorText: String?
-    @State private var playing: PlayableVideo?
     @FocusState private var linkFocused: Bool
     @FocusState private var notesFocused: Bool
 
@@ -53,7 +100,7 @@ struct VideoEditorView: View {
                     .card(padding: 12)
                     .padding(.bottom, 8)
 
-                EditorSectionTitle(text: L("Video link"))
+                EditorSectionTitle(text: L("Content link"))
                 EditorCard {
                     HStack(spacing: 10) {
                         TextField("", text: $linkText,
@@ -85,21 +132,22 @@ struct VideoEditorView: View {
                 }
                 EditorFootnote(text: linkInvalid
                                ? L("This link doesn't look valid.")
-                               : L("Paste a YouTube or other video link. It opens in the YouTube app or Safari."))
+                               : L("Paste a link to a video, document or web page. It opens in the YouTube app or Safari."))
 
-                EditorSectionTitle(text: L("Video on this iPhone"))
+                EditorSectionTitle(text: L("Content on this iPhone"))
                 EditorCard {
                     if task.videoFile != nil {
                         HStack(spacing: 12) {
-                            IconTile(symbol: "film", color: .pink, size: 36)
-                            Text(task.videoFileTitle ?? L("Video file"))
+                            IconTile(symbol: task.contentSymbol, color: .pink, size: 36)
+                            Text(task.videoFileTitle ?? L("File"))
                                 .foregroundStyle(Color.ink)
                                 .lineLimit(1)
                             Spacer()
-                            Button { play() } label: {
-                                Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(Color.lavender)
+                            Button { openRequest = task } label: {
+                                Image(systemName: task.contentIsPlayable ? "play.circle.fill" : "eye.circle.fill")
+                                    .font(.title2).foregroundStyle(Color.lavender)
                             }
-                            .accessibilityLabel(L("Play video"))
+                            .accessibilityLabel(task.contentIsPlayable ? L("Play video") : L("Open file"))
                         }
                         .padding(.vertical, 10)
                         EditorDivider(inset: 0)
@@ -107,11 +155,11 @@ struct VideoEditorView: View {
                             task.videoFile = nil
                             task.videoFileTitle = nil
                         } label: {
-                            actionRow(L("Remove video"), symbol: "trash", color: .red)
+                            actionRow(L("Remove content"), symbol: "trash", color: .red)
                         }
                         EditorDivider(inset: 0)
                     }
-                    PhotosPicker(selection: $photoItem, matching: .videos, preferredItemEncoding: .current) {
+                    PhotosPicker(selection: $photoItem, matching: .any(of: [.videos, .images]), preferredItemEncoding: .current) {
                         actionRow(L("Choose from Photos"), symbol: "photo.on.rectangle", color: Color.lavender)
                     }
                     EditorDivider(inset: 0)
@@ -123,12 +171,12 @@ struct VideoEditorView: View {
                 if importing {
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text(L("Copying video…")).font(.footnote).foregroundStyle(Color.inkSecondary)
+                        Text(L("Copying files…")).font(.footnote).foregroundStyle(Color.inkSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8)
                 }
-                EditorFootnote(text: L("The video is copied into the app, so it keeps playing even if you delete the original."))
+                EditorFootnote(text: L("Any file works: video, audio, PDF or documents. It is copied into the app, so it stays available even if you delete the original."))
             }
             .padding(16)
         }
@@ -139,14 +187,14 @@ struct VideoEditorView: View {
         .onChange(of: photoItem) { _, item in
             if let item { importFromPhotos(item) }
         }
-        .fileImporter(isPresented: $showFiles, allowedContentTypes: [.movie, .video]) { result in
+        .fileImporter(isPresented: $showFiles, allowedContentTypes: [.item]) { result in
             switch result {
             case .success(let url): importFromFiles(url)
             case .failure(let error): errorText = error.localizedDescription
             }
         }
-        .fullScreenCover(item: $playing) { VideoPlayerScreen(url: $0.url) }
-        .alert(L("Couldn't add the video"), isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
+        .contentOpener($openRequest)
+        .alert(L("Couldn't add the file"), isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
             Button(L("Done"), role: .cancel) {}
         } message: {
             Text(errorText ?? "")
@@ -167,17 +215,14 @@ struct VideoEditorView: View {
             .contentShape(Rectangle())
     }
 
-    private func play() {
-        if let url = task.localVideoURL { playing = PlayableVideo(url: url) } else { errorText = L("Video file not found") }
-    }
-
     private func importFromPhotos(_ item: PhotosPickerItem) {
         importing = true
         Task {
             defer { importing = false; photoItem = nil }
             do {
-                if let picked = try await item.loadTransferable(type: PickedVideo.self) {
-                    attach(picked.storedName, title: L("Video from Photos"))
+                if let picked = try await item.loadTransferable(type: PickedMedia.self) {
+                    let isVideo = MediaKind.isPlayable(picked.storedName)
+                    attach(picked.storedName, title: isVideo ? L("Video from Photos") : L("Photo from Photos"))
                 }
             } catch {
                 errorText = error.localizedDescription
@@ -190,7 +235,7 @@ struct VideoEditorView: View {
         Task {
             defer { importing = false }
             do {
-                let name = try await Task.detached { try MediaStore.importPicked(url) }.value
+                let name = try await Task.detached { try MediaStore.importPicked(url, defaultExtension: "") }.value
                 attach(name, title: url.deletingPathExtension().lastPathComponent)
             } catch {
                 errorText = error.localizedDescription
@@ -207,24 +252,23 @@ struct VideoEditorView: View {
 
 // MARK: - Playback
 
-/// Detail-screen card with buttons to play the attached video or open the link.
+/// Detail-screen card with buttons to open the attached file (video, audio or document) or the link.
 struct VideoCard: View {
     let task: TaskItem
     @Environment(\.openURL) private var openURL
-    @State private var playing: PlayableVideo?
-    @State private var missing = false
+    @State private var openRequest: TaskItem?
 
     var body: some View {
         if task.hasVideo {
             VStack(alignment: .leading, spacing: 12) {
-                Label(L("Video"), systemImage: "play.rectangle.fill")
+                Label(L("Content"), systemImage: "paperclip")
                     .font(.headline)
                     .foregroundStyle(Color.ink)
                 if task.videoFile != nil {
-                    Button {
-                        if let url = task.localVideoURL { playing = PlayableVideo(url: url) } else { missing = true }
-                    } label: {
-                        Label(L("Play video"), systemImage: "play.fill").frame(maxWidth: .infinity)
+                    Button { openRequest = task } label: {
+                        Label(task.contentIsPlayable ? L("Play video") : L("Open file"),
+                              systemImage: task.contentIsPlayable ? "play.fill" : task.contentSymbol)
+                            .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                 }
@@ -240,34 +284,27 @@ struct VideoCard: View {
             .controlSize(.large)
             .tint(task.color.color)
             .card()
-            .fullScreenCover(item: $playing) { VideoPlayerScreen(url: $0.url) }
-            .alert(L("Video file not found"), isPresented: $missing) {
-                Button(L("Done"), role: .cancel) {}
-            }
+            .contentOpener($openRequest)
         }
     }
 }
 
-/// Compact round button for task rows: plays the file, or opens the link.
+/// Compact round button for task rows: opens the attached file, or the link.
 struct VideoRowButton: View {
     let task: TaskItem
-    @Environment(\.openURL) private var openURL
-    @State private var playing: PlayableVideo?
+    @State private var openRequest: TaskItem?
 
     var body: some View {
-        Button {
-            if let url = task.localVideoURL { playing = PlayableVideo(url: url) }
-            else if let url = task.videoURL { openURL(url) }
-        } label: {
-            Image(systemName: "play.rectangle.fill")
+        Button { openRequest = task } label: {
+            Image(systemName: task.videoFile == nil || task.contentIsPlayable ? "play.rectangle.fill" : "doc.text.fill")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(task.color.color)
                 .frame(width: 34, height: 34)
                 .background(task.color.color.opacity(0.12), in: Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(L("Play video"))
-        .fullScreenCover(item: $playing) { VideoPlayerScreen(url: $0.url) }
+        .accessibilityLabel(L("Open content"))
+        .contentOpener($openRequest)
     }
 }
 

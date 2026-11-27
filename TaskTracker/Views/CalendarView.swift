@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Week strip plus the habits and to-dos of the selected day. Past days can be marked as done.
+/// Week strip plus the habits of the selected day. Past days can be marked as done.
 struct CalendarView: View {
     @Environment(TaskStore.self) private var store
     @State private var selected: Day = .today
     @State private var showMonth = false
-    @State private var newTodo: TodoItem?
+    @State private var showEditor = false
 
     var body: some View {
         NavigationStack {
@@ -22,7 +22,7 @@ struct CalendarView: View {
             .navigationTitle(L("Calendar"))
             .navigationDestination(for: UUID.self) { TaskDetailView(taskID: $0) }
         }
-        .sheet(item: $newTodo) { TodoEditorView(original: nil, draft: $0) }
+        .sheet(isPresented: $showEditor) { TaskEditorView(original: nil, initialStart: max(selected, .today)) }
         .sheet(isPresented: $showMonth) {
             NavigationStack {
                 DatePicker("", selection: Binding(get: { selected.date }, set: { selected = Day($0); showMonth = false }),
@@ -57,14 +57,13 @@ struct CalendarView: View {
     @ViewBuilder
     private var dayContent: some View {
         let habits = store.tasks(on: selected)
-        let todos = store.todos(on: selected)
-        if habits.isEmpty && todos.isEmpty {
+        if habits.isEmpty {
             EmptyStateCard(symbol: "calendar.badge.plus",
                            title: L("Nothing planned"),
                            message: L("Nothing is scheduled for this day."),
-                           actionTitle: L("Add to-do")) { newTodo = TodoItem(day: selected) }
+                           actionTitle: L("New habit")) { showEditor = true }
         } else {
-            let totals = store.calendarTotals(selected)
+            let totals = store.dayTotals(selected)
             ProgressView(value: Double(totals.done), total: Double(max(1, totals.scheduled))) {
                 Text(LF("%ld of %ld done", totals.done, totals.scheduled))
                     .font(.footnote)
@@ -72,13 +71,7 @@ struct CalendarView: View {
             }
             .tint(Color.lavender)
 
-            if !habits.isEmpty {
-                SectionCaption(text: L("Habits"))
-                ForEach(habits) { TaskRowView(task: $0, day: selected) }
-            }
-            SectionCaption(text: L("To-dos"))
-            ForEach(todos) { TodoRowView(todo: $0, showDate: false) }
-            AddRowButton(title: L("Add to-do")) { newTodo = TodoItem(day: selected) }
+            ForEach(habits) { TaskRowView(task: $0, day: selected) }
         }
     }
 }
@@ -157,7 +150,7 @@ struct WeekStrip: View {
                 ForEach(0..<7, id: \.self) { i in
                     let d = start.adding(days: i)
                     DayCell(day: d, symbol: symbols[d.weekday] ?? "", isSelected: d == selected,
-                            totals: store.calendarTotals(d))
+                            totals: store.dayTotals(d))
                         .onTapGesture { withAnimation(.snappy) { selected = d } }
                 }
             }

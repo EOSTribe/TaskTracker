@@ -66,17 +66,6 @@ nonisolated enum MediaStore {
     }
 }
 
-/// A video picked from the Photos library, already copied into `MediaStore`.
-nonisolated struct PickedVideo: Transferable {
-    let storedName: String
-
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(importedContentType: .movie) { received in
-            PickedVideo(storedName: try MediaStore.importCopy(of: received.file))
-        }
-    }
-}
-
 /// A video or photo picked from the Photos library, already copied into `MediaStore`.
 nonisolated struct PickedMedia: Transferable {
     let storedName: String
@@ -88,6 +77,25 @@ nonisolated struct PickedMedia: Transferable {
         FileRepresentation(importedContentType: .image) { received in
             PickedMedia(storedName: try MediaStore.importCopy(of: received.file, defaultExtension: "jpg"))
         }
+    }
+}
+
+/// What kind of content a stored file is, judged by its extension.
+nonisolated enum MediaKind {
+    static func type(_ name: String) -> UTType? { UTType(filenameExtension: (name as NSString).pathExtension) }
+
+    /// Video and audio play in the built-in player; everything else opens in Quick Look.
+    static func isPlayable(_ name: String) -> Bool { type(name)?.conforms(to: .audiovisualContent) ?? false }
+
+    static func symbol(_ name: String) -> String {
+        guard let type = type(name) else { return "doc.fill" }
+        if type.conforms(to: .movie) || type.conforms(to: .video) { return "film.fill" }
+        if type.conforms(to: .audio) { return "waveform" }
+        if type.conforms(to: .image) { return "photo.fill" }
+        if type.conforms(to: .pdf) { return "doc.richtext.fill" }
+        if type.conforms(to: .presentation) { return "rectangle.on.rectangle" }
+        if type.conforms(to: .spreadsheet) { return "tablecells.fill" }
+        return "doc.text.fill"
     }
 }
 

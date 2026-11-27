@@ -37,26 +37,16 @@ struct MeditationItem: Codable, Hashable, Identifiable {
 
     var linkURL: URL? { link.flatMap(VideoLink.normalized) }
 
-    var contentType: UTType? {
-        guard let storedFile else { return nil }
-        return UTType(filenameExtension: (storedFile as NSString).pathExtension)
-    }
+    var contentType: UTType? { storedFile.flatMap(MediaKind.type) }
 
     /// Video and audio play in the built-in player; everything else opens in Quick Look.
-    var isPlayable: Bool { contentType?.conforms(to: .audiovisualContent) ?? false }
+    var isPlayable: Bool { storedFile.map(MediaKind.isPlayable) ?? false }
 
     var symbol: String {
         if link != nil {
             let host = linkURL?.host() ?? ""
             return host.contains("youtu") ? "play.rectangle.fill" : "link"
         }
-        guard let type = contentType else { return "doc.fill" }
-        if type.conforms(to: .movie) || type.conforms(to: .video) { return "film.fill" }
-        if type.conforms(to: .audio) { return "waveform" }
-        if type.conforms(to: .image) { return "photo.fill" }
-        if type.conforms(to: .pdf) { return "doc.richtext.fill" }
-        if type.conforms(to: .presentation) { return "rectangle.on.rectangle" }
-        if type.conforms(to: .spreadsheet) { return "tablecells.fill" }
-        return "doc.text.fill"
+        return storedFile.map(MediaKind.symbol) ?? "doc.fill"
     }
 }

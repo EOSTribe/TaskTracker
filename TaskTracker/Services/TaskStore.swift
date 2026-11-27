@@ -220,8 +220,6 @@ final class TaskStore {
 
     func todo(_ id: UUID) -> TodoItem? { data.todos.first { $0.id == id } }
 
-    func todos(on day: Day) -> [TodoItem] { todos.filter { $0.day == day } }
-
     func upsertTodo(_ todo: TodoItem) {
         var t = todo
         t.title = t.title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -416,13 +414,6 @@ final class TaskStore {
             day = day.adding(days: 1)
         }
         return s
-    }
-
-    /// (done, total) for habits plus to-dos on a day, for the calendar strip.
-    func calendarTotals(_ day: Day) -> (done: Int, scheduled: Int) {
-        let habits = dayTotals(day)
-        let list = data.todos.filter { $0.day == day }
-        return (habits.done + list.filter(\.isDone).count, habits.scheduled + list.count)
     }
 
     /// (done, scheduled) for all active tasks on a given day.
