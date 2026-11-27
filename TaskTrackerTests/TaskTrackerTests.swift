@@ -104,6 +104,7 @@ struct TodoAndMeditationTests {
         let json = #"{"tasks":[],"progress":{},"sessions":{},"profile":{"name":"Eugene","language":"ru","onboarded":true,"usageDays":[]}}"#
         let data = try JSONDecoder().decode(AppData.self, from: Data(json.utf8))
         #expect(data.profile.name == "Eugene")
+        #expect(data.profile.gender == .female)   // default when older saves have no gender
         #expect(data.todos.isEmpty)
         #expect(data.meditations.isEmpty)
     }

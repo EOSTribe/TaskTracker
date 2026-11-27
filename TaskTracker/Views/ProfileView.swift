@@ -25,6 +25,33 @@ struct LanguagePicker: View {
     }
 }
 
+/// Round profile picture chosen by gender.
+struct AvatarView: View {
+    let gender: Gender
+    var size: CGFloat = 52
+
+    var body: some View {
+        Image(gender.avatar)
+            .resizable()
+            .scaledToFill()
+            .scaleEffect(1.06)   // trims the white margin around the round artwork
+            .frame(width: size, height: size)
+            .clipShape(Circle())
+            .overlay(Circle().stroke(Color.cardBorder, lineWidth: 1.5))
+            .accessibilityHidden(true)
+    }
+}
+
+struct GenderPicker: View {
+    @Environment(TaskStore.self) private var store
+    var body: some View {
+        Picker(L("Gender"), selection: Binding(get: { store.profile.gender }, set: { store.setGender($0) })) {
+            ForEach(Gender.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+    }
+}
+
 struct ProfileView: View {
     @Environment(TaskStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -35,11 +62,24 @@ struct ProfileView: View {
         NavigationStack {
             Form {
                 Section {
+                    HStack {
+                        Spacer()
+                        AvatarView(gender: store.profile.gender, size: 96)
+                        Spacer()
+                    }
+                    .listRowBackground(Color.clear)
+                }
+
+                Section {
                     NameField(name: $name)
                 } header: {
                     Text(L("Name"))
                 } footer: {
                     Text(L("Tip: tap your name in the suggestion bar above the keyboard to fill it in from your iPhone contact card."))
+                }
+
+                Section(L("Gender")) {
+                    GenderPicker()
                 }
 
                 Section(L("Language")) {
@@ -117,6 +157,10 @@ struct OnboardingView: View {
                 Text(L("Optional. Your name from the iPhone contact card appears above the keyboard."))
                     .font(.caption)
                     .foregroundStyle(Color.inkSecondary)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L("Gender")).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+                GenderPicker()
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(L("Language")).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)

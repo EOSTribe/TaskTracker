@@ -47,18 +47,7 @@ struct HomeView: View {
     private func header(_ today: Day) -> some View {
         HStack {
             Button { showProfile = true } label: {
-                Group {
-                    if let initial = store.profile.name.trimmingCharacters(in: .whitespaces).first {
-                        Text(String(initial).uppercased())
-                            .font(.system(.title3, design: .serif).weight(.semibold))
-                    } else {
-                        Image(systemName: "person").font(.title3)
-                    }
-                }
-                .foregroundStyle(Color.ink)
-                .frame(width: 52, height: 52)
-                .background(Color.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.cardBorder))
+                AvatarView(gender: store.profile.gender, size: 52)
             }
             .accessibilityLabel(L("Profile"))
             Spacer()

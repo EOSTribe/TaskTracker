@@ -1,11 +1,32 @@
 import Foundation
 import Observation
 
+enum Gender: String, Codable, CaseIterable, Identifiable {
+    case female, male
+    var id: String { rawValue }
+    var title: String { self == .female ? L("Female") : L("Male") }
+    /// Avatar image in the asset catalog.
+    var avatar: String { self == .female ? "AvatarFemale" : "AvatarMale" }
+}
+
 struct Profile: Codable, Hashable {
     var name: String = ""
     var language: AppLanguage = .system
     var onboarded = false
     var usageDays: Set<Day> = []
+    var gender: Gender = .female
+
+    init() {}
+
+    /// Missing keys fall back to defaults, so profiles saved before `gender` existed keep loading.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        language = try c.decodeIfPresent(AppLanguage.self, forKey: .language) ?? .system
+        onboarded = try c.decodeIfPresent(Bool.self, forKey: .onboarded) ?? false
+        usageDays = try c.decodeIfPresent(Set<Day>.self, forKey: .usageDays) ?? []
+        gender = try c.decodeIfPresent(Gender.self, forKey: .gender) ?? .female
+    }
 }
 
 /// Everything the app stores. Persisted as a single JSON file on the device.
@@ -105,6 +126,10 @@ final class TaskStore {
 
     func setName(_ name: String) {
         mutate(refreshReminders: false) { $0.profile.name = name }
+    }
+
+    func setGender(_ gender: Gender) {
+        mutate(refreshReminders: false) { $0.profile.gender = gender }
     }
 
     func setLanguage(_ lang: AppLanguage) {

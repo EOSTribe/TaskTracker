@@ -230,6 +230,9 @@ enum RussianStrings {
 
         // Profile & onboarding
         "Name": "Имя",
+        "Gender": "Пол",
+        "Female": "Женский",
+        "Male": "Мужской",
         "Your name": "Ваше имя",
         "Language": "Язык",
         "System": "Системный",
