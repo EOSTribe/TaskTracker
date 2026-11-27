@@ -13,11 +13,11 @@ extension RepeatKind {
 
     var explanation: String {
         switch self {
-        case .daily: L("The task repeats every day.")
-        case .weekdays: L("Choose the days of the week to repeat this task. Perfect for a regular weekly routine.")
-        case .monthDays: L("Choose dates of the month. The task repeats on these dates every month.")
+        case .daily: L("The habit repeats every day.")
+        case .weekdays: L("Choose the days of the week to repeat this habit. Perfect for a regular weekly routine.")
+        case .monthDays: L("Choose dates of the month. The habit repeats on these dates every month.")
         case .interval: L("Repeat every few days regardless of the weekday or date.")
-        case .dates: L("Pick specific days on the calendar. The task appears only on those days.")
+        case .dates: L("Pick specific days on the calendar. The habit appears only on those days.")
         }
     }
 }
@@ -80,6 +80,14 @@ extension TaskItem {
 
     var durationText: String {
         durationMinutes > 0 ? Fmt.duration(durationMinutes) : L("No duration")
+    }
+
+    /// Editor summary: first line of the notes, plus the attached video if any.
+    var notesText: String {
+        let note = notes.split(whereSeparator: \.isNewline).first.map(String.init)
+        let video = hasVideo ? "▶︎ " + videoText : nil
+        let parts = [note, video].compactMap { $0 }
+        return parts.isEmpty ? L("None") : parts.joined(separator: " · ")
     }
 
     var videoText: String {

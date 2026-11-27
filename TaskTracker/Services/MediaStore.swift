@@ -20,19 +20,36 @@ nonisolated enum MediaStore {
         FileManager.default.fileExists(atPath: url(for: name).path)
     }
 
-    /// Copies a file into the media folder and returns its stored name.
-    static func importCopy(of source: URL) throws -> String {
-        let ext = source.pathExtension.isEmpty ? "mov" : source.pathExtension.lowercased()
-        let name = UUID().uuidString + "." + ext
+    /// Copies a file into the media folder and returns its stored name (a UUID plus the original extension).
+    static func importCopy(of source: URL, defaultExtension: String = "mov") throws -> String {
+        let ext = source.pathExtension.isEmpty ? defaultExtension : source.pathExtension.lowercased()
+        let name = ext.isEmpty ? UUID().uuidString : UUID().uuidString + "." + ext
         try FileManager.default.copyItem(at: source, to: url(for: name))
         return name
     }
 
+    /// A temporary link to a stored file under a readable name, so Quick Look shows that name.
+    static func previewURL(for name: String, title: String) -> URL {
+        let source = url(for: name)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("Preview", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let ext = (name as NSString).pathExtension
+        let safe = title.replacingOccurrences(of: "/", with: "-").trimmingCharacters(in: .whitespaces)
+        let target = dir.appendingPathComponent(ext.isEmpty || safe.lowercased().hasSuffix("." + ext) ? safe : safe + "." + ext)
+        try? FileManager.default.removeItem(at: target)
+        do {
+            try FileManager.default.linkItem(at: source, to: target)
+            return target
+        } catch {
+            return source
+        }
+    }
+
     /// Copies a user-picked file from Files, handling security-scoped access.
-    static func importPicked(_ source: URL) throws -> String {
+    static func importPicked(_ source: URL, defaultExtension: String = "mov") throws -> String {
         let scoped = source.startAccessingSecurityScopedResource()
         defer { if scoped { source.stopAccessingSecurityScopedResource() } }
-        return try importCopy(of: source)
+        return try importCopy(of: source, defaultExtension: defaultExtension)
     }
 
     static func delete(_ name: String?) {
@@ -56,6 +73,20 @@ nonisolated struct PickedVideo: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(importedContentType: .movie) { received in
             PickedVideo(storedName: try MediaStore.importCopy(of: received.file))
+        }
+    }
+}
+
+/// A video or photo picked from the Photos library, already copied into `MediaStore`.
+nonisolated struct PickedMedia: Transferable {
+    let storedName: String
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .movie) { received in
+            PickedMedia(storedName: try MediaStore.importCopy(of: received.file))
+        }
+        FileRepresentation(importedContentType: .image) { received in
+            PickedMedia(storedName: try MediaStore.importCopy(of: received.file, defaultExtension: "jpg"))
         }
     }
 }

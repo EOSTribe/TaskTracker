@@ -20,13 +20,16 @@ extension Color {
         })
     }
 
-    static let appBackground = Color.dynamic(light: 0xF6F4EF, dark: 0x15130F)
-    static let card = Color.dynamic(light: 0xFFFFFF, dark: 0x25211C)
-    static let ink = Color.dynamic(light: 0x3A2F27, dark: 0xF2ECE4)
-    static let inkSecondary = Color.dynamic(light: 0x8A7F75, dark: 0xA99D91)
-    static let pill = Color.dynamic(light: 0xE8E3DB, dark: 0x3A342D)
-    static let gold = Color(hex: 0xC9A876)
-    static let cardBorder = Color.dynamic(light: 0xE6E0D6, dark: 0x3A342D)
+    // Lavender palette.
+    static let appBackground = Color.dynamic(light: 0xF6F3FB, dark: 0x15121C)
+    static let card = Color.dynamic(light: 0xFFFFFF, dark: 0x241F2E)
+    static let ink = Color.dynamic(light: 0x3B3152, dark: 0xEEE9F8)
+    static let inkSecondary = Color.dynamic(light: 0x857B98, dark: 0xA89FBB)
+    static let pill = Color.dynamic(light: 0xE8E2F3, dark: 0x383147)
+    /// Main accent.
+    static let lavender = Color.dynamic(light: 0x9481CC, dark: 0xB3A3E3)
+    static let lavenderLight = Color.dynamic(light: 0xE4DCF6, dark: 0x3E3556)
+    static let cardBorder = Color.dynamic(light: 0xE5DFF0, dark: 0x383147)
 }
 
 struct CardBackground: ViewModifier {

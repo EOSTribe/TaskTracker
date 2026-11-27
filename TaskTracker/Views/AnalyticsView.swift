@@ -36,7 +36,7 @@ struct AnalyticsView: View {
             StatTile(symbol: "calendar", title: L("Last 7 days"), value: percent(week), tint: .green)
             StatTile(symbol: "calendar.circle", title: L("Last 30 days"), value: percent(month), tint: .blue)
             StatTile(symbol: "flame.fill", title: L("Top streak"), value: Fmt.days(best), tint: .orange)
-            StatTile(symbol: "checkmark.seal", title: L("Completed"), value: Fmt.times(store.totalCompletions), tint: Color.gold)
+            StatTile(symbol: "checkmark.seal", title: L("Completed"), value: Fmt.times(store.totalCompletions), tint: Color.lavender)
             StatTile(symbol: "timer", title: L("Focused time"), value: Fmt.duration(store.totalSeconds / 60), tint: .teal)
             StatTile(symbol: "sun.max", title: L("Days with app"), value: Fmt.days(max(1, store.profile.usageDays.count)), tint: .yellow)
         }
@@ -55,7 +55,7 @@ struct AnalyticsView: View {
                 ForEach(points) { p in
                     // Stacked: done (gold) + still-open part of the plan (grey) = planned total.
                     BarMark(x: .value("Day", p.day.date, unit: .day), y: .value("Count", p.done))
-                        .foregroundStyle(Color.gold)
+                        .foregroundStyle(Color.lavender)
                     BarMark(x: .value("Day", p.day.date, unit: .day), y: .value("Count", max(0, p.scheduled - p.done)))
                         .foregroundStyle(Color.pill)
                 }
@@ -68,7 +68,7 @@ struct AnalyticsView: View {
             .chartYAxis { AxisMarks(position: .leading) }
             .frame(height: 180)
             HStack(spacing: 16) {
-                legend(Color.gold, L("Done"))
+                legend(Color.lavender, L("Done"))
                 legend(Color.pill, L("Planned"))
             }
             .font(.caption)
@@ -89,10 +89,10 @@ struct AnalyticsView: View {
         let tasks = store.activeTasks
         if tasks.isEmpty {
             EmptyStateCard(symbol: "chart.pie", title: L("No data yet"),
-                           message: L("Create tasks and complete them to see your progress here."))
+                           message: L("Create habits and complete them to see your progress here."))
         } else {
             VStack(alignment: .leading, spacing: 10) {
-                SerifTitle(text: L("Tasks"))
+                SerifTitle(text: L("Habits"))
                 ForEach(tasks) { task in
                     let today = Day.today
                     let s = store.stats(task, from: today.adding(days: -29), to: today)

@@ -91,8 +91,8 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
             let content = UNMutableNotificationContent()
             content.title = c.task.title
             content.body = c.task.durationMinutes > 0
-                ? LF("Time for your task · %@", Fmt.duration(c.task.durationMinutes))
-                : L("Time for your task")
+                ? LF("Time for your habit · %@", Fmt.duration(c.task.durationMinutes))
+                : L("Time for your habit")
             content.sound = .default
             content.categoryIdentifier = Self.category
             content.threadIdentifier = c.task.id.uuidString

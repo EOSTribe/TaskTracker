@@ -87,10 +87,11 @@ struct ReminderTime: Codable, Hashable, Comparable, Identifiable {
 }
 
 enum TaskColor: String, Codable, CaseIterable, Identifiable {
-    case blue, green, orange, red, purple, pink, teal, indigo, brown, gold
+    case lavender, blue, green, orange, red, purple, pink, teal, indigo, brown, gold
     var id: String { rawValue }
     var color: Color {
         switch self {
+        case .lavender: Color(hex: 0x9481CC)
         case .blue: Color(hex: 0x3B6FE0)
         case .green: Color(hex: 0x4CAF50)
         case .orange: Color(hex: 0xE8A33D)
@@ -110,8 +111,8 @@ enum TaskColor: String, Codable, CaseIterable, Identifiable {
 struct TaskItem: Codable, Hashable, Identifiable {
     var id = UUID()
     var title: String = ""
-    var icon: String = "checkmark.circle.fill"
-    var color: TaskColor = .blue
+    var icon: String = "sparkles"
+    var color: TaskColor = .lavender
     var notes: String = ""
     var schedule = TaskSchedule()
     /// How many times per day the task should be completed.

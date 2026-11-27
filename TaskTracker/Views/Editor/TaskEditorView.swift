@@ -50,7 +50,7 @@ struct TaskEditorView: View {
                         }
                         EditorDivider()
                         NavigationLink(value: EditorRoute.video) {
-                            SettingRow(symbol: "play.rectangle.fill", color: .pink, label: L("Video"), value: draft.videoText)
+                            SettingRow(symbol: "text.bubble.fill", color: .pink, label: L("Comments and notes"), value: draft.notesText)
                         }
                     }
                     EditorCard {
@@ -70,14 +70,14 @@ struct TaskEditorView: View {
                                 store.setArchived(draft.id, !draft.isArchived)
                                 dismiss()
                             } label: {
-                                Text(draft.isArchived ? L("Restore this task") : L("Archive this task"))
+                                Text(draft.isArchived ? L("Restore this habit") : L("Archive this habit"))
                                     .foregroundStyle(Color.inkSecondary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.vertical, 14)
                             }
                             EditorDivider(inset: 0)
                             Button { confirmDelete = true } label: {
-                                Text(L("Delete this task"))
+                                Text(L("Delete this habit"))
                                     .foregroundStyle(.red)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.vertical, 14)
@@ -89,7 +89,7 @@ struct TaskEditorView: View {
             }
             .background(Color.appBackground)
             .buttonStyle(.plain)
-            .navigationTitle(original == nil ? L("New task") : L("Edit task"))
+            .navigationTitle(original == nil ? L("New habit") : L("Edit habit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -99,7 +99,7 @@ struct TaskEditorView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button { save() } label: { Image(systemName: "checkmark") }
                         .buttonStyle(.borderedProminent)
-                        .tint(.blue)
+                        .tint(Color.lavender)
                         .disabled(!canSave)
                         .accessibilityLabel(L("Save"))
                 }
@@ -120,13 +120,13 @@ struct TaskEditorView: View {
                 }
                 .background(Color.appBackground)
             }
-            .confirmationDialog(L("Delete this task?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+            .confirmationDialog(L("Delete this habit?"), isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button(L("Delete"), role: .destructive) {
                     store.delete(draft.id)
                     dismiss()
                 }
             } message: {
-                Text(L("The task and its history will be removed. This cannot be undone."))
+                Text(L("The habit and its history will be removed. This cannot be undone."))
             }
             .onAppear { if original == nil { titleFocused = true } }
         }
@@ -144,7 +144,7 @@ struct TaskEditorView: View {
                     .background(Color.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .accessibilityLabel(L("Icon"))
-            TextField(L("Task name"), text: $draft.title)
+            TextField(L("Habit name"), text: $draft.title)
                 .font(.title3)
                 .focused($titleFocused)
                 .submitLabel(.done)
@@ -223,13 +223,13 @@ struct CheckRow: View {
                 if leadingCheck {
                     Image(systemName: "checkmark")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Color.lavender)
                         .opacity(checked ? 1 : 0)
                 }
                 Text(title).foregroundStyle(Color.ink)
                 Spacer()
                 if !leadingCheck && checked {
-                    Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(.blue)
+                    Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.lavender)
                 }
             }
             .padding(.vertical, 15)

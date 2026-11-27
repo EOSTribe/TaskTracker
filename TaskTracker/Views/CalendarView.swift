@@ -1,52 +1,34 @@
 import SwiftUI
 
-/// Week strip + tasks for the selected day. Past days can be marked as done or skipped.
-struct PlannerView: View {
+/// Week strip plus the habits and to-dos of the selected day. Past days can be marked as done.
+struct CalendarView: View {
     @Environment(TaskStore.self) private var store
     @State private var selected: Day = .today
-    @State private var showEditor = false
     @State private var showMonth = false
+    @State private var newTodo: TodoItem?
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    WeekStrip(selected: $selected)
+                    WeekStrip(selected: $selected, onTitleTap: { showMonth = true })
                     dayHeader
-                    dayList
+                    dayContent
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
             }
             .background(Color.appBackground)
-            .navigationTitle(L("Planner"))
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink(value: ListRoute.allTasks) {
-                        Image(systemName: "list.bullet")
-                    }
-                    .accessibilityLabel(L("All tasks"))
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showMonth = true } label: { Image(systemName: "calendar") }
-                        .accessibilityLabel(L("Pick a date"))
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showEditor = true } label: { Image(systemName: "plus") }
-                        .accessibilityLabel(L("New task"))
-                }
-            }
+            .navigationTitle(L("Calendar"))
             .navigationDestination(for: UUID.self) { TaskDetailView(taskID: $0) }
-            .navigationDestination(for: ListRoute.self) { _ in AllTasksView() }
         }
-        .sheet(isPresented: $showEditor) {
-            TaskEditorView(original: nil, initialStart: max(selected, .today))
-        }
+        .sheet(item: $newTodo) { TodoEditorView(original: nil, draft: $0) }
         .sheet(isPresented: $showMonth) {
             NavigationStack {
                 DatePicker("", selection: Binding(get: { selected.date }, set: { selected = Day($0); showMonth = false }),
                            displayedComponents: .date)
                     .datePickerStyle(.graphical)
+                    .tint(Color.lavender)
                     .padding()
                     .navigationTitle(L("Pick a date"))
                     .navigationBarTitleDisplayMode(.inline)
@@ -73,28 +55,68 @@ struct PlannerView: View {
     }
 
     @ViewBuilder
-    private var dayList: some View {
-        let tasks = store.tasks(on: selected)
-        if tasks.isEmpty {
+    private var dayContent: some View {
+        let habits = store.tasks(on: selected)
+        let todos = store.todos(on: selected)
+        if habits.isEmpty && todos.isEmpty {
             EmptyStateCard(symbol: "calendar.badge.plus",
                            title: L("Nothing planned"),
-                           message: L("No tasks are scheduled for this day."),
-                           actionTitle: L("New task")) { showEditor = true }
+                           message: L("Nothing is scheduled for this day."),
+                           actionTitle: L("Add to-do")) { newTodo = TodoItem(day: selected) }
         } else {
-            let totals = store.dayTotals(selected)
+            let totals = store.calendarTotals(selected)
             ProgressView(value: Double(totals.done), total: Double(max(1, totals.scheduled))) {
                 Text(LF("%ld of %ld done", totals.done, totals.scheduled))
                     .font(.footnote)
                     .foregroundStyle(Color.inkSecondary)
             }
-            .tint(Color.gold)
-            ForEach(tasks) { TaskRowView(task: $0, day: selected) }
+            .tint(Color.lavender)
+
+            if !habits.isEmpty {
+                SectionCaption(text: L("Habits"))
+                ForEach(habits) { TaskRowView(task: $0, day: selected) }
+            }
+            SectionCaption(text: L("To-dos"))
+            ForEach(todos) { TodoRowView(todo: $0, showDate: false) }
+            AddRowButton(title: L("Add to-do")) { newTodo = TodoItem(day: selected) }
         }
+    }
+}
+
+/// Small uppercase caption above a group of rows.
+struct SectionCaption: View {
+    let text: String
+    var body: some View {
+        Text(text.uppercased())
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(Color.inkSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 4)
+    }
+}
+
+/// Dashed "+ Add …" row at the end of a list.
+struct AddRowButton: View {
+    let title: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Label(title, systemImage: "plus")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.lavender)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color.lavender.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
 struct WeekStrip: View {
     @Binding var selected: Day
+    var onTitleTap: (() -> Void)? = nil
     @Environment(TaskStore.self) private var store
 
     private var weekStart: Day {
@@ -112,9 +134,17 @@ struct WeekStrip: View {
                     Image(systemName: "chevron.left")
                 }
                 Spacer()
-                Text(Fmt.monthYear(start.adding(days: 3)))
+                Button { onTitleTap?() } label: {
+                    HStack(spacing: 4) {
+                        Text(Fmt.monthYear(start.adding(days: 3)))
+                        if onTitleTap != nil {
+                            Image(systemName: "chevron.down").font(.caption2.weight(.bold))
+                        }
+                    }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.ink)
+                }
+                .accessibilityLabel(L("Pick a date"))
                 Spacer()
                 Button { withAnimation { selected = selected.adding(days: 7) } } label: {
                     Image(systemName: "chevron.right")
@@ -127,7 +157,7 @@ struct WeekStrip: View {
                 ForEach(0..<7, id: \.self) { i in
                     let d = start.adding(days: i)
                     DayCell(day: d, symbol: symbols[d.weekday] ?? "", isSelected: d == selected,
-                            totals: store.dayTotals(d))
+                            totals: store.calendarTotals(d))
                         .onTapGesture { withAnimation(.snappy) { selected = d } }
                 }
             }
@@ -156,11 +186,11 @@ private struct DayCell: View {
                 .font(.callout.weight(isToday ? .bold : .medium))
                 .foregroundStyle(isSelected ? Color.card : Color.ink)
             ZStack {
-                Circle().stroke((isSelected ? Color.card : Color.gold).opacity(0.3), lineWidth: 2.5)
+                Circle().stroke((isSelected ? Color.card : Color.lavender).opacity(0.3), lineWidth: 2.5)
                 if totals.scheduled > 0 {
                     Circle()
                         .trim(from: 0, to: CGFloat(totals.done) / CGFloat(totals.scheduled))
-                        .stroke(isSelected ? Color.card : Color.gold, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        .stroke(isSelected ? Color.card : Color.lavender, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                 }
             }
@@ -172,64 +202,5 @@ private struct DayCell: View {
         .background(isSelected ? Color.ink : (isToday ? Color.pill : .clear),
                     in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .contentShape(Rectangle())
-    }
-}
-
-/// All tasks (active and archived).
-struct AllTasksView: View {
-    @Environment(TaskStore.self) private var store
-    @State private var showEditor = false
-
-    var body: some View {
-        List {
-            if store.activeTasks.isEmpty && store.archivedTasks.isEmpty {
-                Text(L("No tasks yet")).foregroundStyle(Color.inkSecondary)
-            }
-            if !store.activeTasks.isEmpty {
-                Section(L("Active")) {
-                    ForEach(store.activeTasks) { row($0) }
-                }
-            }
-            if !store.archivedTasks.isEmpty {
-                Section(L("Archive")) {
-                    ForEach(store.archivedTasks) { row($0) }
-                }
-            }
-        }
-        .scrollContentBackground(.hidden)
-        .background(Color.appBackground)
-        .navigationTitle(L("All tasks"))
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { showEditor = true } label: { Image(systemName: "plus") }
-            }
-        }
-        .sheet(isPresented: $showEditor) { TaskEditorView(original: nil) }
-    }
-
-    private func row(_ task: TaskItem) -> some View {
-        NavigationLink(value: task.id) {
-            HStack(spacing: 12) {
-                IconTile(symbol: task.icon, color: task.color.color, size: 34)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(task.title).foregroundStyle(Color.ink)
-                    Text(task.schedule.summary).font(.footnote).foregroundStyle(Color.inkSecondary)
-                }
-                Spacer()
-                let streak = store.currentStreak(task)
-                if streak > 0 {
-                    Label("\(streak)", systemImage: "flame.fill")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.orange)
-                }
-            }
-        }
-        .swipeActions {
-            Button(task.isArchived ? L("Restore") : L("Archive"), systemImage: "archivebox") {
-                store.setArchived(task.id, !task.isArchived)
-            }
-            .tint(.gray)
-        }
-        .listRowBackground(Color.card)
     }
 }

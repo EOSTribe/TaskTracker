@@ -93,15 +93,15 @@ struct OnboardingView: View {
     var body: some View {
         VStack(spacing: 24) {
             Spacer()
-            Image(systemName: "checklist")
+            Image(systemName: "sparkles")
                 .font(.system(size: 64, weight: .light))
-                .foregroundStyle(Color.gold)
+                .foregroundStyle(Color.lavender)
             VStack(spacing: 8) {
-                Text("Tribal Task Tracker")
+                Text(L("Habits tracker"))
                     .font(.system(size: 38, weight: .regular, design: .serif))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Color.ink)
-                Text(L("Plan tasks and habits, set reminders and keep your streak."))
+                Text(L("Build habits, plan your to-dos and keep your streak."))
                     .font(.body)
                     .foregroundStyle(Color.inkSecondary)
                     .multilineTextAlignment(.center)

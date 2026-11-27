@@ -19,7 +19,7 @@ extension TaskItem {
 
 // MARK: - Editor
 
-/// Editor sub-screen: a web link and/or a video file from Photos or Files.
+/// Editor sub-screen "Comments and notes": free-text notes plus an optional video link and/or file.
 struct VideoEditorView: View {
     @Binding var task: TaskItem
     @Environment(\.openURL) private var openURL
@@ -30,12 +30,29 @@ struct VideoEditorView: View {
     @State private var errorText: String?
     @State private var playing: PlayableVideo?
     @FocusState private var linkFocused: Bool
+    @FocusState private var notesFocused: Bool
 
     private var linkInvalid: Bool { !linkText.isEmpty && VideoLink.normalized(linkText) == nil }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
+                EditorSectionTitle(text: L("Notes"))
+                TextEditor(text: $task.notes)
+                    .focused($notesFocused)
+                    .scrollContentBackground(.hidden)
+                    .frame(minHeight: 140)
+                    .overlay(alignment: .topLeading) {
+                        if task.notes.isEmpty {
+                            Text(L("Write comments or notes about this habit…"))
+                                .foregroundStyle(Color.inkSecondary)
+                                .padding(.top, 8).padding(.leading, 5)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                    .card(padding: 12)
+                    .padding(.bottom, 8)
+
                 EditorSectionTitle(text: L("Video link"))
                 EditorCard {
                     HStack(spacing: 10) {
@@ -60,7 +77,7 @@ struct VideoEditorView: View {
                         EditorDivider(inset: 0)
                         Button { openURL(url) } label: {
                             Label(L("Open link"), systemImage: "arrow.up.right.square")
-                                .foregroundStyle(.blue)
+                                .foregroundStyle(Color.lavender)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.vertical, 14)
                         }
@@ -80,7 +97,7 @@ struct VideoEditorView: View {
                                 .lineLimit(1)
                             Spacer()
                             Button { play() } label: {
-                                Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(.blue)
+                                Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(Color.lavender)
                             }
                             .accessibilityLabel(L("Play video"))
                         }
@@ -95,11 +112,11 @@ struct VideoEditorView: View {
                         EditorDivider(inset: 0)
                     }
                     PhotosPicker(selection: $photoItem, matching: .videos, preferredItemEncoding: .current) {
-                        actionRow(L("Choose from Photos"), symbol: "photo.on.rectangle", color: .blue)
+                        actionRow(L("Choose from Photos"), symbol: "photo.on.rectangle", color: Color.lavender)
                     }
                     EditorDivider(inset: 0)
                     Button { showFiles = true } label: {
-                        actionRow(L("Choose from Files"), symbol: "folder", color: .blue)
+                        actionRow(L("Choose from Files"), symbol: "folder", color: Color.lavender)
                     }
                 }
                 .disabled(importing)
@@ -115,7 +132,7 @@ struct VideoEditorView: View {
             }
             .padding(16)
         }
-        .navigationTitle(L("Video"))
+        .navigationTitle(L("Comments and notes"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { linkText = task.videoLink ?? "" }
         .onChange(of: linkText) { _, new in task.videoLink = new.isEmpty ? nil : new }
@@ -137,7 +154,7 @@ struct VideoEditorView: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button(L("Done")) { linkFocused = false }
+                Button(L("Done")) { linkFocused = false; notesFocused = false }
             }
         }
     }

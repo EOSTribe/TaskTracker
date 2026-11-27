@@ -66,7 +66,7 @@ struct RepeatEditorView: View {
                             .font(.body)
                             .foregroundStyle(on ? .white : Color.ink)
                             .frame(maxWidth: .infinity, minHeight: 46)
-                            .background(on ? Color.blue : .clear)
+                            .background(on ? Color.lavender : .clear)
                             .contentShape(Rectangle())
                             .onTapGesture {
                                 if on { task.schedule.monthDays.remove(d) } else { task.schedule.monthDays.insert(d) }
@@ -76,16 +76,16 @@ struct RepeatEditorView: View {
                 .padding(.vertical, 8)
                 EditorDivider(inset: 0)
                 Button(L("Select all dates")) { task.schedule.monthDays = Set(1...31) }
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.lavender)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 14)
                 EditorDivider(inset: 0)
                 Button(L("Reset selection")) { task.schedule.monthDays = [] }
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.lavender)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 14)
             }
-            EditorFootnote(text: L("Note: if a selected date doesn't exist in a month (e.g. the 31st), the task falls on the last day of that month."))
+            EditorFootnote(text: L("Note: if a selected date doesn't exist in a month (e.g. the 31st), the habit falls on the last day of that month."))
         }
     }
 
@@ -134,12 +134,12 @@ struct RepeatEditorView: View {
                     get: { Set(task.schedule.dates.map { $0.dateComponents() }) },
                     set: { task.schedule.dates = Set($0.compactMap(Day.init(components:))) }
                 ))
-                .tint(.blue)
+                .tint(Color.lavender)
                 .padding(.vertical, 6)
                 if !task.schedule.dates.isEmpty {
                     EditorDivider(inset: 0)
                     Button(L("Reset selection")) { task.schedule.dates = [] }
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Color.lavender)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 14)
                 }

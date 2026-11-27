@@ -14,7 +14,7 @@ struct TaskDetailView: View {
             if let task = store.task(taskID) {
                 content(task)
             } else {
-                ContentUnavailableView(L("Task deleted"), systemImage: "trash")
+                ContentUnavailableView(L("Habit deleted"), systemImage: "trash")
                     .onAppear { dismiss() }
             }
         }
@@ -74,10 +74,10 @@ struct TaskDetailView: View {
             }
         }
         .sheet(isPresented: $showEditor) { TaskEditorView(original: task) }
-        .confirmationDialog(L("Delete this task?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+        .confirmationDialog(L("Delete this habit?"), isPresented: $confirmDelete, titleVisibility: .visible) {
             Button(L("Delete"), role: .destructive) { store.delete(task.id) }
         } message: {
-            Text(L("The task and its history will be removed. This cannot be undone."))
+            Text(L("The habit and its history will be removed. This cannot be undone."))
         }
     }
 
@@ -91,7 +91,7 @@ struct TaskDetailView: View {
                 StatTile(symbol: "checkmark", title: L("Success"), value: Fmt.days(s.success), tint: .green)
                 StatTile(symbol: "xmark", title: L("Not done"), value: Fmt.days(s.missed), tint: .red)
                 StatTile(symbol: "arrow.right", title: L("Skipped"), value: Fmt.days(s.skipped), tint: .gray)
-                StatTile(symbol: "sum", title: L("Total"), value: Fmt.times(s.completions), tint: Color.gold)
+                StatTile(symbol: "sum", title: L("Total"), value: Fmt.times(s.completions), tint: Color.lavender)
                 if s.seconds > 0 {
                     StatTile(symbol: "timer", title: L("Time"), value: Fmt.duration(s.seconds / 60), tint: .blue)
                 }
@@ -355,7 +355,7 @@ private struct NotesEditor: View {
             .frame(minHeight: 260)
             .overlay(alignment: .topLeading) {
                 if text.isEmpty {
-                    Text(L("Write notes about this task…"))
+                    Text(L("Write notes about this habit…"))
                         .foregroundStyle(Color.inkSecondary)
                         .padding(.top, 8).padding(.leading, 5)
                         .allowsHitTesting(false)

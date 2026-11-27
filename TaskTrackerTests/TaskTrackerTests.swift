@@ -98,6 +98,54 @@ struct VideoTests {
 }
 
 @MainActor
+struct TodoAndMeditationTests {
+    @Test func oldSaveFileWithoutTodosStillLoads() throws {
+        // A file saved before to-dos and meditations existed has only these keys.
+        let json = #"{"tasks":[],"progress":{},"sessions":{},"profile":{"name":"Eugene","language":"ru","onboarded":true,"usageDays":[]}}"#
+        let data = try JSONDecoder().decode(AppData.self, from: Data(json.utf8))
+        #expect(data.profile.name == "Eugene")
+        #expect(data.todos.isEmpty)
+        #expect(data.meditations.isEmpty)
+    }
+
+    @Test func todosSortAndToggle() {
+        let store = TaskStore(inMemory: true)
+        let today = Day.today
+        store.upsertTodo(TodoItem(title: " Later ", day: today.adding(days: 2)))
+        store.upsertTodo(TodoItem(title: "Now", day: today))
+        #expect(store.todos.map(\.title) == ["Now", "Later"])
+        #expect(store.openTodoCount == 2)
+
+        let now = store.todos[0]
+        store.toggleTodo(now.id)
+        #expect(store.todo(now.id)?.isDone == true)
+        #expect(store.todos.last?.id == now.id)   // done items go last
+        #expect(store.calendarTotals(today).done == 1)
+        store.deleteTodo(now.id)
+        #expect(store.todos.count == 1)
+    }
+
+    @Test func meditationItemTypes() {
+        #expect(MeditationItem(title: "a", storedFile: "x.mp4").isPlayable)
+        #expect(MeditationItem(title: "a", storedFile: "x.m4a").isPlayable)
+        #expect(!MeditationItem(title: "a", storedFile: "x.pdf").isPlayable)
+        #expect(MeditationItem(title: "a", link: "https://youtu.be/x").symbol == "play.rectangle.fill")
+        #expect(MeditationItem(title: "a", link: "example.com").linkURL?.host() == "example.com")
+    }
+
+    @Test func meditationUpsertAndDelete() {
+        let store = TaskStore(inMemory: true)
+        var m = Meditation(title: "  Morning calm ")
+        m.items = [MeditationItem(title: "Guide", link: "https://example.com/guide")]
+        store.upsertMeditation(m)
+        #expect(store.meditation(m.id)?.title == "Morning calm")
+        #expect(store.meditations.first?.items.count == 1)
+        store.deleteMeditation(m.id)
+        #expect(store.meditations.isEmpty)
+    }
+}
+
+@MainActor
 struct StoreTests {
     @Test func completionAndStreak() {
         let store = TaskStore(inMemory: true)

@@ -65,7 +65,7 @@ enum Fmt {
     static func days(_ n: Int) -> String { plural(n, en: ("day", "days"), ru: ("день", "дня", "дней")) }
     static func times(_ n: Int) -> String { plural(n, en: ("time", "times"), ru: ("раз", "раза", "раз")) }
     static func minutes(_ n: Int) -> String { plural(n, en: ("min", "min"), ru: ("минута", "минуты", "минут")) }
-    static func tasks(_ n: Int) -> String { plural(n, en: ("task", "tasks"), ru: ("задача", "задачи", "задач")) }
+    static func items(_ n: Int) -> String { plural(n, en: ("item", "items"), ru: ("материал", "материала", "материалов")) }
 
     /// Compact duration: "20 min", "1 h 30 min" / "20 мин", "1 ч 30 мин".
     static func duration(_ minutes: Int) -> String {
@@ -89,6 +89,15 @@ enum Fmt {
     /// "Monday, 9 November"
     static func longDay(_ day: Day) -> String {
         date(day, .dateTime.weekday(.wide).day().month(.wide)).capitalizedFirst
+    }
+
+    /// "Today", "Tomorrow", "Yesterday", or "Mon, 9 Nov".
+    static func relativeDay(_ day: Day) -> String {
+        let today = Day.today
+        if day == today { return L("Today") }
+        if day == today.adding(days: 1) { return L("Tomorrow") }
+        if day == today.adding(days: -1) { return L("Yesterday") }
+        return shortDay(day)
     }
 
     /// "Mon, 9 Nov"

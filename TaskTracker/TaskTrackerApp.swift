@@ -32,20 +32,20 @@ struct TaskTrackerApp: App {
 }
 
 enum AppTab: Hashable {
-    case planner, today, analytics
+    case calendar, home, analytics
 }
 
 struct RootView: View {
     @Environment(TaskStore.self) private var store
-    @State private var tab: AppTab = .today
+    @State private var tab: AppTab = .home
 
     var body: some View {
         TabView(selection: $tab) {
-            Tab(L("Planner"), systemImage: "calendar", value: AppTab.planner) {
-                PlannerView()
+            Tab(L("Calendar"), systemImage: "calendar", value: AppTab.calendar) {
+                CalendarView()
             }
-            Tab(L("Today"), systemImage: "house", value: AppTab.today) {
-                TodayView(tab: $tab)
+            Tab(L("Home"), systemImage: "house", value: AppTab.home) {
+                HomeView()
             }
             Tab(L("Analytics"), systemImage: "chart.pie", value: AppTab.analytics) {
                 AnalyticsView()

@@ -174,7 +174,7 @@ struct EmptyStateCard: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Image(systemName: symbol).font(.system(size: 34)).foregroundStyle(Color.gold)
+            Image(systemName: symbol).font(.system(size: 34)).foregroundStyle(Color.lavender)
             Text(title).font(.headline).foregroundStyle(Color.ink)
             Text(message).font(.subheadline).foregroundStyle(Color.inkSecondary).multilineTextAlignment(.center)
             if let actionTitle, let action {

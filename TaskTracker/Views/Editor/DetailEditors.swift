@@ -21,7 +21,7 @@ struct GoalEditorView: View {
                     }
                     .frame(height: 180)
                 }
-                EditorFootnote(text: L("How many times per day the task should be completed. Each tap on the circle counts once."))
+                EditorFootnote(text: L("How many times per day the habit should be completed. Each tap on the circle counts once."))
             }
             .padding(16)
         }
@@ -114,7 +114,7 @@ struct TimeOfDayEditorView: View {
                                 Text(tod.title).foregroundStyle(Color.ink)
                                 Spacer()
                                 if task.timesOfDay.contains(tod) {
-                                    Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.blue)
+                                    Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.lavender)
                                 }
                             }
                             .padding(.vertical, 15)
@@ -123,7 +123,7 @@ struct TimeOfDayEditorView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                EditorFootnote(text: L("Used to group tasks on the Today screen. Leave empty for any time."))
+                EditorFootnote(text: L("Used to group habits in the list. Leave empty for any time."))
             }
             .padding(16)
         }
@@ -145,7 +145,7 @@ struct RemindersEditorView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Label(L("Notifications are turned off"), systemImage: "bell.slash")
                             .font(.subheadline.weight(.semibold))
-                        Text(L("Allow notifications for Tribal Task Tracker in Settings to receive reminders."))
+                        Text(L("Allow notifications for this app in Settings to receive reminders."))
                             .font(.footnote)
                             .foregroundStyle(Color.inkSecondary)
                         Button(L("Open Settings")) { notifications.openSystemSettings() }
@@ -158,7 +158,7 @@ struct RemindersEditorView: View {
                 EditorCard {
                     ForEach(Array(task.reminders.enumerated()), id: \.offset) { i, _ in
                         HStack(spacing: 10) {
-                            Image(systemName: "bell.fill").foregroundStyle(.blue)
+                            Image(systemName: "bell.fill").foregroundStyle(Color.lavender)
                             DatePicker("", selection: binding(i), displayedComponents: .hourAndMinute)
                                 .labelsHidden()
                             Spacer()
@@ -182,13 +182,13 @@ struct RemindersEditorView: View {
                         Task { await notifications.requestAuthorization() }
                     } label: {
                         Label(L("Add time reminder"), systemImage: "plus")
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(Color.lavender)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.vertical, 15)
                     }
                     .buttonStyle(.plain)
                 }
-                EditorFootnote(text: L("You'll get a notification on every scheduled day. Reminders for today stop once the task is done."))
+                EditorFootnote(text: L("You'll get a notification on every scheduled day. Reminders for today stop once the habit is done."))
             }
             .padding(16)
         }
@@ -227,9 +227,9 @@ struct StartDateEditorView: View {
                     DatePicker("", selection: Binding(get: { task.startDay.date }, set: { task.startDay = Day($0) }),
                                displayedComponents: .date)
                         .datePickerStyle(.graphical)
-                        .tint(.blue)
+                        .tint(Color.lavender)
                 }
-                EditorFootnote(text: L("The task starts appearing in your plan from this date."))
+                EditorFootnote(text: L("The habit starts appearing in your plan from this date."))
             }
             .padding(16)
         }
@@ -256,7 +256,7 @@ struct EndDateEditorView: View {
                         DatePicker("", selection: Binding(get: { end.date }, set: { task.endDay = Day($0) }),
                                    in: task.startDay.date..., displayedComponents: .date)
                             .datePickerStyle(.graphical)
-                            .tint(.blue)
+                            .tint(Color.lavender)
                     }
                 }
             }

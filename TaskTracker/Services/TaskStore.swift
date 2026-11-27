@@ -10,12 +10,28 @@ struct Profile: Codable, Hashable {
 
 /// Everything the app stores. Persisted as a single JSON file on the device.
 struct AppData: Codable {
+    /// Habits (the model type is still called TaskItem).
     var tasks: [TaskItem] = []
     /// Keyed by "<task uuid>|<yyyy-mm-dd>".
     var progress: [String: DayProgress] = [:]
     /// Running timers: task uuid string -> start time.
     var sessions: [String: Date] = [:]
     var profile = Profile()
+    var todos: [TodoItem] = []
+    var meditations: [Meditation] = []
+
+    init() {}
+
+    /// Missing keys fall back to defaults, so data saved by older versions keeps loading.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        tasks = try c.decodeIfPresent([TaskItem].self, forKey: .tasks) ?? []
+        progress = try c.decodeIfPresent([String: DayProgress].self, forKey: .progress) ?? [:]
+        sessions = try c.decodeIfPresent([String: Date].self, forKey: .sessions) ?? [:]
+        profile = try c.decodeIfPresent(Profile.self, forKey: .profile) ?? Profile()
+        todos = try c.decodeIfPresent([TodoItem].self, forKey: .todos) ?? []
+        meditations = try c.decodeIfPresent([Meditation].self, forKey: .meditations) ?? []
+    }
 }
 
 struct PeriodStats {
@@ -52,7 +68,7 @@ final class TaskStore {
         }
         Localizer.shared.language = data.profile.language
         if fileURL != nil {
-            MediaStore.prune(keeping: Set(data.tasks.compactMap(\.videoFile)))
+            MediaStore.prune(keeping: Set(data.tasks.compactMap(\.videoFile) + data.meditations.flatMap(\.storedFiles)))
         }
     }
 
@@ -161,6 +177,67 @@ final class TaskStore {
             data.sessions[id.uuidString] = nil
         }
         NotificationManager.shared.cancelTimer(taskID: id)
+    }
+
+    // MARK: To-dos
+
+    /// Open to-dos first (by date), then completed ones (most recent first).
+    var todos: [TodoItem] {
+        data.todos.sorted { a, b in
+            if a.isDone != b.isDone { return !a.isDone }
+            if a.isDone { return (a.doneAt ?? a.createdAt) > (b.doneAt ?? b.createdAt) }
+            if a.day != b.day { return a.day < b.day }
+            return a.createdAt < b.createdAt
+        }
+    }
+
+    var openTodoCount: Int { data.todos.filter { !$0.isDone }.count }
+
+    func todo(_ id: UUID) -> TodoItem? { data.todos.first { $0.id == id } }
+
+    func todos(on day: Day) -> [TodoItem] { todos.filter { $0.day == day } }
+
+    func upsertTodo(_ todo: TodoItem) {
+        var t = todo
+        t.title = t.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        t.notes = t.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        mutate(refreshReminders: false) { data in
+            if let i = data.todos.firstIndex(where: { $0.id == t.id }) { data.todos[i] = t } else { data.todos.append(t) }
+        }
+    }
+
+    func toggleTodo(_ id: UUID) {
+        mutate(refreshReminders: false) { data in
+            guard let i = data.todos.firstIndex(where: { $0.id == id }) else { return }
+            data.todos[i].isDone.toggle()
+            data.todos[i].doneAt = data.todos[i].isDone ? Date() : nil
+        }
+    }
+
+    func deleteTodo(_ id: UUID) {
+        mutate(refreshReminders: false) { $0.todos.removeAll { $0.id == id } }
+    }
+
+    // MARK: Meditations
+
+    var meditations: [Meditation] { data.meditations.sorted { $0.createdAt < $1.createdAt } }
+
+    func meditation(_ id: UUID) -> Meditation? { data.meditations.first { $0.id == id } }
+
+    func upsertMeditation(_ meditation: Meditation) {
+        var m = meditation
+        m.title = m.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Files removed from the folder are deleted from the app's storage.
+        let kept = Set(m.storedFiles)
+        self.meditation(m.id)?.storedFiles.filter { !kept.contains($0) }.forEach(MediaStore.delete)
+        mutate(refreshReminders: false) { data in
+            if let i = data.meditations.firstIndex(where: { $0.id == m.id }) { data.meditations[i] = m } else { data.meditations.append(m) }
+        }
+    }
+
+    func deleteMeditation(_ id: UUID) {
+        meditation(id)?.storedFiles.forEach(MediaStore.delete)
+        mutate(refreshReminders: false) { $0.meditations.removeAll { $0.id == id } }
     }
 
     // MARK: Progress
@@ -314,6 +391,13 @@ final class TaskStore {
             day = day.adding(days: 1)
         }
         return s
+    }
+
+    /// (done, total) for habits plus to-dos on a day, for the calendar strip.
+    func calendarTotals(_ day: Day) -> (done: Int, scheduled: Int) {
+        let habits = dayTotals(day)
+        let list = data.todos.filter { $0.day == day }
+        return (habits.done + list.filter(\.isDone).count, habits.scheduled + list.count)
     }
 
     /// (done, scheduled) for all active tasks on a given day.
