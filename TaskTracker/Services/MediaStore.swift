@@ -87,6 +87,20 @@ nonisolated enum MediaKind {
     /// Video and audio play in the built-in player; everything else opens in Quick Look.
     static func isPlayable(_ name: String) -> Bool { type(name)?.conforms(to: .audiovisualContent) ?? false }
 
+    /// Short kind label in the app's own language (the system's type names follow the device language instead).
+    static func kindName(_ name: String) -> String {
+        let ext = (name as NSString).pathExtension.uppercased()
+        guard let type = type(name) else { return ext.isEmpty ? L("File") : ext }
+        if type.conforms(to: .movie) || type.conforms(to: .video) { return L("Video") }
+        if type.conforms(to: .audio) { return L("Audio") }
+        if type.conforms(to: .image) { return L("Image") }
+        if type.conforms(to: .pdf) { return L("PDF document") }
+        if type.conforms(to: .presentation) { return L("Presentation") }
+        if type.conforms(to: .spreadsheet) { return L("Spreadsheet") }
+        if type.conforms(to: .text) || type.conforms(to: .compositeContent) { return L("Document") }
+        return ext.isEmpty ? L("File") : ext
+    }
+
     static func symbol(_ name: String) -> String {
         guard let type = type(name) else { return "doc.fill" }
         if type.conforms(to: .movie) || type.conforms(to: .video) { return "film.fill" }

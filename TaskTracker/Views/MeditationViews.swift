@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
 /// "Медитации": named folders of videos, audio, documents and links.
 struct MeditationsView: View {
     @Environment(TaskStore.self) private var store
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var showEditor = false
 
     var body: some View {
@@ -18,6 +19,25 @@ struct MeditationsView: View {
                                    title: L("No meditations yet"),
                                    message: L("Create a folder with a name and add videos, audio, documents or links."),
                                    actionTitle: L("Add meditation")) { showEditor = true }
+                } else if sizeClass == .regular {
+                    // iPad: folder cards in a grid.
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 16)], spacing: 16) {
+                        ForEach(store.meditations) { m in
+                            NavigationLink(value: HomeRoute.meditation(m.id)) { MeditationFolderCard(meditation: m) }
+                                .buttonStyle(.plain)
+                        }
+                        Button { showEditor = true } label: {
+                            Label(L("Add meditation"), systemImage: "plus")
+                                .font(.headline)
+                                .foregroundStyle(Color.lavender)
+                                .frame(maxWidth: .infinity, minHeight: 180)
+                                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                    .strokeBorder(Color.lavender.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.top, 8)
                 } else {
                     ForEach(store.meditations) { m in
                         NavigationLink(value: HomeRoute.meditation(m.id)) { MeditationRow(meditation: m) }
@@ -38,6 +58,29 @@ struct MeditationsView: View {
             }
         }
         .sheet(isPresented: $showEditor) { MeditationEditorView(original: nil) }
+    }
+}
+
+/// iPad folder card: a large folder icon, the name and how many items it holds.
+private struct MeditationFolderCard: View {
+    let meditation: Meditation
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            IconTile(symbol: "folder.fill", color: Color.lavender, size: 64)
+            Spacer(minLength: 0)
+            Text(meditation.title)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Color.ink)
+                .lineLimit(2)
+            Text(meditation.items.isEmpty ? L("Empty folder") : Fmt.items(meditation.items.count))
+                .font(.subheadline)
+                .foregroundStyle(Color.inkSecondary)
+        }
+        .frame(maxWidth: .infinity, minHeight: 180, alignment: .leading)
+        .padding(20)
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .contentShape(Rectangle())
     }
 }
 
@@ -74,6 +117,7 @@ private struct MeditationRow: View {
 struct MeditationDetailView: View {
     let meditationID: UUID
     @Environment(TaskStore.self) private var store
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var showEditor = false
@@ -101,6 +145,15 @@ struct MeditationDetailView: View {
                                    title: L("Empty folder"),
                                    message: L("Any file type works: video, audio, PDF, documents or images. Files are copied into the app."),
                                    actionTitle: L("Add files")) { showEditor = true }
+                } else if sizeClass == .regular {
+                    // iPad: item cards in a grid.
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 16)], spacing: 16) {
+                        ForEach(m.items) { item in
+                            Button { open(item) } label: { MeditationItemCard(item: item, action: actionTitle(item)) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.top, 8)
                 } else {
                     ForEach(m.items) { item in
                         Button { open(item) } label: { MeditationItemRow(item: item, trailing: trailingSymbol(item)) }
@@ -135,6 +188,11 @@ struct MeditationDetailView: View {
         }
     }
 
+    private func actionTitle(_ item: MeditationItem) -> (String, String) {
+        if item.link != nil { return (L("Open link"), "arrow.up.right.square") }
+        return item.isPlayable ? (L("Play video"), "play.fill") : (L("Open file"), "eye")
+    }
+
     private func trailingSymbol(_ item: MeditationItem) -> String {
         if item.link != nil { return "arrow.up.right.square" }
         return item.isPlayable ? "play.circle.fill" : "eye"
@@ -155,6 +213,35 @@ struct MeditationDetailView: View {
     }
 }
 
+/// iPad item card: large type icon, title, details and what tapping does.
+private struct MeditationItemCard: View {
+    let item: MeditationItem
+    let action: (String, String)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            IconTile(symbol: item.symbol, color: item.link != nil ? .pink : Color.lavender, size: 64)
+            Spacer(minLength: 0)
+            Text(item.title)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Color.ink)
+                .lineLimit(2)
+            Text(MeditationItemRow.detail(for: item))
+                .font(.subheadline)
+                .foregroundStyle(Color.inkSecondary)
+                .lineLimit(1)
+            Label(action.0, systemImage: action.1)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.lavender)
+                .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity, minHeight: 220, alignment: .leading)
+        .padding(20)
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .contentShape(Rectangle())
+    }
+}
+
 private struct MeditationItemRow: View {
     let item: MeditationItem
     var trailing: String? = nil
@@ -166,7 +253,7 @@ private struct MeditationItemRow: View {
                 Text(item.title)
                     .foregroundStyle(Color.ink)
                     .lineLimit(2)
-                Text(detail)
+                Text(Self.detail(for: item))
                     .font(.caption)
                     .foregroundStyle(Color.inkSecondary)
                     .lineLimit(1)
@@ -184,14 +271,11 @@ private struct MeditationItemRow: View {
         .contentShape(Rectangle())
     }
 
-    private var detail: String {
+    static func detail(for item: MeditationItem) -> String {
         if let link = item.link {
             return link.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: "")
         }
-        if let type = item.contentType {
-            return type.localizedDescription ?? type.preferredFilenameExtension?.uppercased() ?? L("File")
-        }
-        return L("File")
+        return item.storedFile.map(MediaKind.kindName) ?? L("File")
     }
 }
 
