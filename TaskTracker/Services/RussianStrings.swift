@@ -12,7 +12,7 @@ enum RussianStrings {
         // Tabs & titles
         "Home": "Главное",
         "Calendar": "Календарь",
-        "Habits tracker": "Трэкер привычек",
+        "Habits tracker": "Трекер привычек",
         "HABITS": "ПРИВЫЧКИ",
         "TO-DOS": "ДЕЛА",
         "MEDITATIONS": "МЕДИТАЦИИ",
