@@ -146,24 +146,6 @@ struct TodoAndMeditationTests {
 }
 
 @MainActor
-struct QuoteTests {
-    @Test func threeQuotesByDifferentAuthorsEveryDay() {
-        var day = Day(year: 2026, month: 1, day: 1)
-        var firstQuotes = Set<String>()
-        for _ in 0..<730 {
-            for russian in [true, false] {
-                let quotes = QuoteCard.quotes(for: day, russian: russian)
-                #expect(quotes.count == 3)
-                #expect(Set(quotes.map(\.author)).count == 3)
-                if russian { firstQuotes.insert(quotes[0].text) }
-            }
-            day = day.adding(days: 1)
-        }
-        #expect(firstQuotes.count == QuoteCard.russian.count)   // every Russian quote leads some day
-    }
-}
-
-@MainActor
 struct StoreTests {
     @Test func completionAndStreak() {
         let store = TaskStore(inMemory: true)

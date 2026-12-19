@@ -422,25 +422,4 @@ final class TaskStore {
         let done = list.filter { isDone($0, day) }.count
         return (done, list.count)
     }
-
-    /// Share of scheduled tasks completed over the last `days` days, including today.
-    func completionRate(lastDays days: Int) -> Double {
-        var done = 0, scheduled = 0
-        let today = Day.today
-        for offset in 0..<days {
-            let d = today.adding(days: -offset)
-            let t = dayTotals(d)
-            done += t.done
-            scheduled += t.scheduled
-        }
-        return scheduled == 0 ? 0 : Double(done) / Double(scheduled)
-    }
-
-    var totalSeconds: Int { data.progress.values.reduce(0) { $0 + $1.seconds } }
-    var totalCompletions: Int { data.progress.values.reduce(0) { $0 + $1.count } }
-
-    func secondsOn(_ day: Day) -> Int {
-        let suffix = "|" + day.key
-        return data.progress.filter { $0.key.hasSuffix(suffix) }.values.reduce(0) { $0 + $1.seconds }
-    }
 }

@@ -29,17 +29,8 @@ struct AnalyticsView: View {
     }
 
     private var summary: some View {
-        let week = store.completionRate(lastDays: 7)
-        let month = store.completionRate(lastDays: 30)
-        let best = store.activeTasks.map { store.currentStreak($0) }.max() ?? 0
-        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-            StatTile(symbol: "calendar", title: L("Last 7 days"), value: percent(week), tint: .green)
-            StatTile(symbol: "calendar.circle", title: L("Last 30 days"), value: percent(month), tint: .blue)
-            StatTile(symbol: "flame.fill", title: L("Top streak"), value: Fmt.days(best), tint: .orange)
-            StatTile(symbol: "checkmark.seal", title: L("Completed"), value: Fmt.times(store.totalCompletions), tint: Color.lavender)
-            StatTile(symbol: "timer", title: L("Focused time"), value: Fmt.duration(store.totalSeconds / 60), tint: .teal)
-            StatTile(symbol: "sun.max", title: L("Days with app"), value: Fmt.days(max(1, store.profile.usageDays.count)), tint: .yellow)
-        }
+        StatTile(symbol: "sun.max", title: L("Days with app"),
+                 value: Fmt.days(max(1, store.profile.usageDays.count)), tint: .yellow)
     }
 
     private var chart: some View {
@@ -119,9 +110,5 @@ struct AnalyticsView: View {
                 }
             }
         }
-    }
-
-    private func percent(_ v: Double) -> String {
-        v.formatted(.percent.precision(.fractionLength(0)).locale(Localizer.shared.locale))
     }
 }

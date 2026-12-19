@@ -45,7 +45,6 @@ struct TaskDetailView: View {
                 .pickerStyle(.segmented)
 
                 if tab == 0 {
-                    TodayActionCard(task: task)
                     VideoCard(task: task)
                     StreakCard(task: task)
                     statsGrid(task)
@@ -89,78 +88,13 @@ struct TaskDetailView: View {
                 .foregroundStyle(Color.inkSecondary)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 StatTile(symbol: "checkmark", title: L("Success"), value: Fmt.days(s.success), tint: .green)
-                StatTile(symbol: "xmark", title: L("Not done"), value: Fmt.days(s.missed), tint: .red)
-                StatTile(symbol: "arrow.right", title: L("Skipped"), value: Fmt.days(s.skipped), tint: .gray)
-                StatTile(symbol: "sum", title: L("Total"), value: Fmt.times(s.completions), tint: Color.lavender)
+                // "Skipped" counts every scheduled day that wasn't done: missed or skipped on purpose.
+                StatTile(symbol: "arrow.right", title: L("Skipped"), value: Fmt.days(s.missed + s.skipped), tint: .gray)
                 if s.seconds > 0 {
                     StatTile(symbol: "timer", title: L("Time"), value: Fmt.duration(s.seconds / 60), tint: .blue)
                 }
                 StatTile(symbol: "trophy", title: L("Best streak"), value: Fmt.days(store.bestStreak(task)), tint: .orange)
             }
-        }
-    }
-}
-
-/// Start / complete / skip for today, with live timer.
-private struct TodayActionCard: View {
-    let task: TaskItem
-    @Environment(TaskStore.self) private var store
-
-    var body: some View {
-        let today = Day.today
-        let status = store.status(task, today)
-        let running = store.sessionStart(task)
-        let p = store.progress(task, today)
-
-        if task.isScheduled(on: today) || p.count > 0, !task.isArchived {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text(L("Today")).font(.headline).foregroundStyle(Color.ink)
-                    Spacer()
-                    Text(statusText(status, p))
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(status == .done ? .green : Color.inkSecondary)
-                }
-                if let running {
-                    TimerLabel(start: running, durationMinutes: task.durationMinutes, color: task.color.color)
-                        .font(.title3)
-                }
-                HStack(spacing: 10) {
-                    if status != .done {
-                        if running == nil {
-                            Button { store.start(task) } label: {
-                                Label(L("Start"), systemImage: "play.fill").frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.bordered)
-                        } else {
-                            Button(role: .destructive) { store.cancelTimer(task) } label: {
-                                Label(L("Cancel"), systemImage: "stop.fill").frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.bordered)
-                        }
-                        Button { withAnimation { store.complete(task) } } label: {
-                            Label(L("Complete"), systemImage: "checkmark").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                    } else {
-                        Button { withAnimation { store.undoCompletion(task, on: today) } } label: {
-                            Label(L("Undo"), systemImage: "arrow.uturn.backward").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                }
-                .controlSize(.large)
-                .tint(task.color.color)
-            }
-            .card()
-        }
-    }
-
-    private func statusText(_ s: DayStatus, _ p: DayProgress) -> String {
-        switch s {
-        case .done: L("Done")
-        case .skipped: L("Skipped")
-        default: task.goalPerDay > 1 ? "\(p.count) / \(task.goalPerDay)" : L("Not done yet")
         }
     }
 }
